@@ -1,0 +1,870 @@
+\documentclass[11pt,a4paper]{amsart}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{enumitem,booktabs,longtable,array}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta}
+\usepackage{xurl}
+\usepackage[colorlinks=true,linkcolor=blue!50!black,urlcolor=blue!50!black]{hyperref}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{fact}[theorem]{Fact}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\F}{\mathbb{F}}
+\newcommand{\cO}{\mathcal{O}}
+\newcommand{\chiK}{\chi_K}
+\newcommand{\LambdaK}{\Lambda_K}
+\newcommand{\hmain}{h_{\mathrm{main}}}
+\newcommand{\hdir}{h_{\mathrm{dir}}}
+\newcommand{\rem}{\mathrm{rem}}
+\newcommand{\sfin}{s_{\mathrm{fin}}}
+\newcommand{\sinf}{s_{\infty}}
+\newcommand{\smain}{s_{\mathrm{main}}}
+\newcommand{\dT}{d_T}
+\newcommand{\Poin}{\Pi}
+\newcommand{\nPoin}{\widetilde{\Pi}}
+\newcommand{\Gbar}{\overline{G}}
+\newcommand{\U}{\mathrm{U}}
+\newcommand{\GL}{\mathrm{GL}}
+\newcommand{\Nm}{\operatorname{Nm}}
+\newcommand{\ord}{\operatorname{ord}}
+\newcommand{\Aut}{\operatorname{Aut}}
+\newcommand{\Gal}{\operatorname{Gal}}
+\newcommand{\Sel}{\operatorname{Sel}}
+\newcommand{\eps}{\varepsilon}
+\newcommand{\abs}[1]{\lvert #1\rvert}
+\newcommand{\norm}[1]{\lVert #1\rVert}
+\newcommand{\pair}[1]{\langle #1\rangle}
+
+\title[The Lean proof of GRH: a readable summary]{The Lean proof of GRH for Dirichlet $L$-functions:\\ a readable summary}
+\date{26 November 2026}
+
+\sloppy
+\begin{document}
+
+\begin{abstract}
+This is a condensed version of \emph{GRH-reading.pdf} (145 pages, repository
+\texttt{gmailbob/verify-RH-Lean}), which explains in ordinary mathematics a Lean~4 proof of the
+Riemann Hypothesis and of GRH for Dirichlet $L$-functions published in \texttt{lsernau/grh-lean}.
+The new argument is laid out step by step. Results that the Lean code takes from the literature
+are only \emph{stated}, with their sources, and collected in Section~\ref{sec:facts}. Notation
+follows the source; Lean declaration names and most explicit constants are dropped. Where the source
+itself cites a Lean name without explaining a step, we say so.
+\end{abstract}
+
+\maketitle
+\tableofcontents
+
+%======================================================================
+\section{The theorems proved}
+
+The Lean file \texttt{Main} proves the following, with Mathlib's definitions of $\zeta$ and of
+Dirichlet $L$-functions.
+
+\begin{theorem}[GRH, half-plane form]\label{thm:grh}
+Let $N\ge1$, let $\chi$ be a Dirichlet character modulo $N$, and let $\Re s>1/2$. If $\chi$ is not
+principal or $s\ne1$, then $L(s,\chi)\ne0$.
+\end{theorem}
+
+\begin{theorem}[Zeros on the line]\label{thm:line}
+For every Dirichlet character $\chi$, primitive or not, every zero of $L(s,\chi)$ with
+$0<\Re s<1$ has $\Re s=1/2$.
+\end{theorem}
+
+\begin{theorem}[RH]\label{thm:rh}
+Every zero $s\ne1$ of $\zeta$ other than $-2,-4,-6,\dots$ has $\Re s=1/2$. (This has Mathlib's
+type \texttt{RiemannHypothesis}.)
+\end{theorem}
+
+Theorems~\ref{thm:line} and~\ref{thm:rh} follow from Theorem~\ref{thm:grh} by the functional
+equation: a zero $s$ in the strip gives a zero $1-s$ of $L(\cdot,\bar\chi)$, and the half-plane
+result applied to both forces $\Re s=1/2$. Nothing is claimed about zeros with $\Re s\le0$.
+
+%======================================================================
+\section{Status: what is checked and what is not}
+
+The correctness claim rests on the Lean kernel, not on any prose; the source PDF and this summary
+are explanations only.
+
+\begin{center}
+\small
+\begin{tabular}{>{\raggedright}p{4.2cm}p{10.2cm}}
+\toprule
+Item & Status according to the repositories\\
+\midrule
+Lean proof (\texttt{grh/}, 803 files) & Compiles without \texttt{sorry}; the five theorems use only
+\texttt{propext}, \texttt{Classical.choice}, \texttt{Quot.sound}.\\
+Independent checkers & Export accepted by nanoda, con-leche, con-ron; \texttt{verify-RH-Lean} rebuilds it
+from pinned hashes.\\
+Origin & A shorter rewrite of Levent Alp\"oge's $\sim$17-million-line Lean proof
+(\url{https://alpo.ge/remark.pdf}), written by Claude.\\
+Human reading & The \texttt{grh-lean} README: no mathematician has read it through; no paper.\\
+The source PDF & Drafted by Claude from the Lean code; not refereed; about $250+50$ corrections
+from internal checks.\\
+Background (\texttt{Lib}) & Stated as Facts; not compared with the cited sources.\\
+Unexplained steps & 84 steps given only as statement + Lean name (Appendix~C of the source).\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+By the source's dependency count the final theorem needs $49{,}815$ declarations; about $46\%$ are
+needed only through Theorem~C, most of them only through the existence of suitable twists
+(Galois representations and Selmer groups).
+
+%======================================================================
+\section{The strategy on one page}
+
+The proof shows that a one-sided bound on a prime sum, uniform over a family of imaginary quadratic
+fields, excludes zeros to the right of $1/2$, and proves that bound by a ``small but highly
+divisible'' determinant argument in the style of transcendence theory and of Stepanov's proof of
+RH for curves.
+
+\subsection*{1. A one-sided bound suffices}
+Fix a modulus $q_0$, a prime $d$, $K=\Q(\sqrt{-d})$ with character $\chiK$, and
+\[
+  R_{q_0}(x)=\sum_{\substack{n\le x\\ n\equiv1\ (q_0)}}\Lambda(n)\bigl(1-\chiK(n)\bigr)\Bigl(\frac1n-\frac1x\Bigr)
+  -\frac{\log x}{\varphi(q_0)}-c,
+\]
+with $c$ chosen so that $R_{q_0}(x)\to0$. A Landau-type argument shows that an \emph{upper} bound
+$R_{q_0}(x)\le x^{-1/2+\eps}$, for all primes $d$ in a residue class, rules out zeros of the
+$L$-functions modulo $q_0$ with $\Re s>1/2$; only an upper bound is needed because of the sign of
+the residues on the real axis.
+
+\subsection*{2. Size against divisibility}
+A non-zero algebraic number cannot be small at every archimedean place and divisible by large
+powers of many primes. The primes enter through Taylor coefficients (\emph{jets}) of theta functions
+of an elliptic curve with CM by $K$: at $p$ not split in $K$, a normalised jet of order $a$ is
+divisible by about $p^{a\gamma_p}$, with $\gamma_p=1/p+1/p^3+\cdots$ for inert $p$ and
+$\gamma_d=\frac12(1/d+1/d^2+\cdots)$. Summed with weights $\log p$ these reproduce the prime sum in
+$R_{q_0}$. The source is a Frobenius congruence $\theta(\pi_pz)/\theta(z)^{q_p}\equiv1\bmod\pi_p$
+together with Legendre's formula for $a!$.
+
+\subsection*{3. The lattice}
+For each large integer $x$ one fixes \emph{admissible data}: a cyclotomic CM field $E=K(\zeta)$
+with $f$ infinite places, hermitian spaces over $E$, and scales $x<x_1<b$ with $a=xb$. A Poincar\'e
+series maps algebraic modular forms of weight about $a$ on a definite unitary group (\emph{source
+forms}) to automorphic forms on $\U(Y_0)$ (\emph{target forms}); a chain of $m\approx\sqrt x$ theta
+lifts $\Theta_\vartheta$, twisted by a character $\vartheta$ of $\U(1)$, maps target forms to
+algebraic modular forms on a definite group, where integrality and size make sense. Alp\"oge's
+remark describes this as Stepanov's method with the multiplicity of an auxiliary function replaced
+by a chain of lifts, each lift adding one unit of multiplicity.
+
+\subsection*{4. Three theorems}
+\emph{Theorem A} gives many short, nearly integral target vectors, of log-size at most
+$\hmain-m\,\rem+(\text{small})$. \emph{Theorem B} shows that few Poincar\'e translates span almost all
+target forms. \emph{Theorem C} bounds covolume plus twice the index of any nearly full family from
+below by about $\dT\,\hmain$, via the product formula with a different twist at each prime. The huge
+\emph{main amount} $\hmain$ cancels between A and C.
+
+\subsection*{5. Conclusion}
+What remains is $m\,\rem\le fa\log^5b$. The total remainder $\rem$ is essentially
+$a\,\#\Phi_b\,R_{q_0}(x)$ plus terms at the far larger scale $x_1$, where the classical prime number
+theorem suffices. Dividing by $m\approx\sqrt x$ gives $R_{q_0}(x)\le Cx^{-1/2+6\eps}$.
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[
+  every node/.style={draw,rounded corners=3pt,align=center,font=\footnotesize,inner sep=4pt},
+  main/.style={very thick},
+  pub/.style={dashed,draw=gray,text=black!80},
+  part/.style={double},
+  arr/.style={-{Stealth[length=2mm]},thick,gray!70!black},
+  node distance=6mm and 4mm]
+\node[main] (line) at (0,0) {Thms.~\ref{thm:line}, \ref{thm:rh}: zeros on the line};
+\node[main] (grh) at (0,-1.3) {Thm.~\ref{thm:grh}: half-plane GRH};
+\node[pub] (fe) at (4.6,-1.3) {functional equation};
+\node (crit) at (-3.4,-2.7) {one-sided criterion\\(\S\ref{sec:crit})};
+\node (one) at (3.4,-2.7) {one-sided bound\\(\S\ref{sec:conclusion})};
+\node[pub] (landau) at (-5.6,-4.1) {Landau's lemma};
+\node[pub] (prime) at (-3.0,-4.1) {choice of $d$\\(zero density)};
+\node (remid) at (0.2,-4.1) {identity for $\rem$};
+\node (exist) at (2.9,-4.1) {data exist};
+\node[pub] (pnt) at (5.5,-4.1) {PNT with\\$(\log y)^{-B}$ error};
+\node[main] (star) at (0.2,-5.4) {main inequality $m\,\rem\le fa\log^5 b$};
+\node[main] (A) at (-4.1,-6.8) {Theorem A\\upper bound};
+\node[main] (B) at (0.2,-6.8) {Theorem B\\spanning};
+\node[main] (C) at (4.5,-6.8) {Theorem C\\lower bound};
+\node[part] (P2) at (-4.1,-8.2) {Part 2: seesaw,\\CM jets, divisibility};
+\node[part] (P3) at (0.2,-8.2) {Part 3: second\\moment, trace formula};
+\node[part] (P4) at (4.5,-8.2) {Part 4: chain determinants,\\exchange, twists, Selmer};
+\draw[arr] (grh)--(line); \draw[arr] (fe)--(line);
+\draw[arr] (crit)--(grh); \draw[arr] (one)--(grh);
+\draw[arr] (landau)--(crit); \draw[arr] (prime)--(crit);
+\draw[arr] (remid)--(one); \draw[arr] (exist)--(one); \draw[arr] (pnt)--(one);
+\draw[arr] (star)--(remid);
+\draw[arr] (A)--(star); \draw[arr] (B)--(star); \draw[arr] (C)--(star);
+\draw[arr] (P2)--(A); \draw[arr] (P3)--(B); \draw[arr] (P4)--(C);
+\end{tikzpicture}
+\caption{How the proof fits together. Bold: main results; dashed grey: published results used
+without proof; double: the parts proving Theorems A, B, C. An arrow means ``is used to prove''.}
+\end{figure}
+
+%======================================================================
+\section{Part 1: the reduction to three theorems}
+
+Part~1 is complete once Theorems A, B and C are granted. Its proofs are short and given in outline.
+
+\subsection{The analytic criterion}\label{sec:crit}
+Let $d$ be a prime, $\chiK=(\cdot/d)$, $q\ge1$. Put $\lambda_q(n)=\Lambda(n)(1-\chiK(n))$ if
+$n\equiv1\bmod q$ and $0$ otherwise, $\LambdaK=\lambda_1$. Let $L^*(s,\psi)=L(s,\psi)$, or
+$(s-1)L(s,\psi)$ for principal $\psi$, and
+\[
+  G_q(s)=\frac1{\varphi(q)}\Bigl(\sum_{\psi\bmod q}\Bigl(\frac{L^{*\prime}}{L^*}(s,\psi\chiK)
+  -\frac{L^{*\prime}}{L^*}(s,\psi)\Bigr)-1\Bigr),\qquad c_q=\Re G_q(1),
+\]
+\[
+  R_q(x)=\sum_{n\le x}\lambda_q(n)\Bigl(\frac1n-\frac1x\Bigr)-\frac{\log x}{\varphi(q)}-c_q .
+\]
+
+\begin{lemma}\label{lem:analytic}
+Let $d$ be odd and prime to $q$.
+\begin{enumerate}[label=(\alph*)]
+\item $\abs{R_q(z)-R_q(y)}\le13(z-y)/y$ for $1\le y\le z$ (partial summation, Chebyshev).
+\item For $\Re s>1$: $\sum_n\lambda_q(n)n^{-s}=\dfrac{s}{\varphi(q)(s-1)}+G_q(s)$ (orthogonality).
+\item For $\Re s>2$: $\displaystyle\int_0^\infty R_q(e^v)e^{(1-s)v}\,dv=\frac{G_q(s)/s-c_q}{s-1}$.
+\item If $d\equiv7\bmod8$, this transform is meromorphic on $\C$, has no pole at $1$, and at
+$\rho\ne1$ with $\Re\rho>0$ has at most a simple pole, of residue
+\[
+  r(\rho)=\frac1{\varphi(q)\,\rho(1-\rho)}\sum_{\psi\bmod q}\bigl(\ord_\rho L^*(\cdot,\psi)
+  -\ord_\rho L^*(\cdot,\psi\chiK)\bigr).
+\]
+\end{enumerate}
+\end{lemma}
+
+\begin{theorem}[One-sided criterion]\label{thm:criterion}
+Let $8\mid q_0$, let $d_0\equiv7\bmod8$ be prime to $q_0$, and $\beta>1/2$. Suppose that for every
+prime $d\equiv d_0\bmod q_0$, $R_{d,q_0}(x)\le x^{\beta-1}$ for all large $x$. Then
+$L(\rho,\psi)\ne0$ for every $\psi$ modulo $q_0$ and every $\rho\ne1$ with $\Re\rho>\beta$.
+\end{theorem}
+
+\begin{proof}[Proof sketch]
+Given $\rho$, Fact~\ref{fact:prime} gives a prime $d$ in the class such that no twist
+$L(s,\psi\chiK)$ vanishes in the box $\Re s\ge\beta$, $\abs{\Im s}\le\abs{\Im\rho}$. In the box the
+twisted terms of $r(s)$ vanish, so $r(x)\ge0$ for real $\beta<x<1$ and there is no pole for real
+$x\ge1$. Landau's lemma (Fact~\ref{fact:landau}) gives $r(\rho)=0$, i.e.\ no $L^*(\cdot,\psi)$
+vanishes at $\rho$. The prime $d$ is chosen \emph{after} $\rho$, so the zeros of the twists stay out
+of the way; nothing is assumed about real zeros.
+\end{proof}
+
+The prime number theorem in progressions with error $(\log y)^{-B}$ (Fact~\ref{fact:pnt}) gives
+$R_q(y)\to0$; it is used only at the huge scale $x_1$.
+
+\subsection{The data}
+\emph{Parameters}: $q_0$ divisible by $18480=16\cdot3\cdot5\cdot7\cdot11$ and a prime
+$d\equiv q_0/2-1\bmod q_0$. Then $d\equiv7\bmod8$, every prime dividing $q_0$ splits in $K$, and
+non-split primes are $\ge13$. Let $E=K(\zeta_{q_1})$ with $q_1=q_0T$, $T=3l_0\,2^s$; its infinite
+places form a CM type identified with $(\Z/q_1)^\times$, and $f=T\varphi(q_0)$.
+
+\emph{Admissible data} for a large integer $x$:
+\begin{itemize}
+\item scales $x^{10^6}\le x_1$, $x_1^{10^6}\le b$, $(\log b)^{100}\le x$, and $a=xb$;
+\item the number of lifts $m$, a power of $2$ in $[\sqrt x,2\sqrt x]$; ranks $r\approx x^5$,
+$k=r+1-m$, $t=5r$, $\Delta=2r^8$;
+\item the $T$ \emph{$a$-places} (class $1$ mod $q_0$) and a sparse set $\Phi_b$ of \emph{$b$-places}
+(class $-1$ mod $q_0$), $\#\Phi_b\ge T/\log b$;
+\item weights $\kappa(\tau)=b$ on $\Phi_b$, $a/x_1$ elsewhere; $\kappa_j=\kappa+(j+\tfrac12)\Delta$;
+\item primes $p_0,p_1\in[b^{10},b^{11}]$ with $M=p_0p_1$ a norm from $K$, and a level prime $N$ with
+$\log N\approx m\log b$.
+\end{itemize}
+
+\begin{theorem}[Existence]
+For $0<\eps<1/100$ and every large $x$ there are admissible data with first scale $x$,
+$x_1=\lfloor\exp(x^{\eps/6})\rfloor$ and $x^\eps\le\log b\le x^\eps+1$.
+\end{theorem}
+The sparse $b$-places come from a Behrend-type set (a sphere in a box of digits); the primes from
+primes in short windows of $\log p$ (Fact~\ref{fact:windows}) and a pigeonhole in the class group of
+$K$; $\pi_N$ from Fermat's two-squares theorem.
+
+\subsection{Prime sums}
+With $u_+=\max(u,0)$ put
+\[
+  \sfin(y,\tau)=\sum_{\nu\le a}\LambdaK(\nu)\Bigl(\frac y\nu-\kappa(-\nu\tau)\Bigr)_+,\qquad
+  \sinf(j)=\log j!+j\log\frac M\Omega,
+\]
+\[
+  \hdir=\sum_{\tau}\bigl(\sinf(\kappa(\tau))-\sfin(\kappa(\tau),\tau)\bigr),\quad \hmain=mk\,\hdir,\quad
+  \rem=\sum_{\tau\in\Phi_a}\bigl(\sfin(a,\tau)-\smain\bigr).
+\]
+Here $\sinf(j)$ is the log-size charged to a jet of order $j$, and $\sfin$ is twice the log of its
+predicted non-split divisibility. One has $\hmain\ge x^4fa$.
+
+\begin{proposition}[Total remainder]\label{prop:rem}
+\[
+  \rem=a\Bigl(\#\Phi_b\bigl(R_{q_0}(x)-R_{q_0}(x_1)\bigr)+\#\Phi_a\,R_1(x_1)\Bigr).
+\]
+\end{proposition}
+\begin{proof}[Idea]
+As $\tau$ runs over $\Phi_a$, $-\nu\tau$ is a $b$-place for exactly $\#\Phi_b$ values of $\tau$ if
+$\nu\equiv1\bmod q_0$ and for none otherwise; the weight is larger there. This is how the residue
+class modulo $q_0$ enters. The constant $c_{q_0}$ cancels.
+\end{proof}
+
+\subsection{Heights and twisted lattices}
+Index the pairs $\iota=(\ell,\iota\colon\C\cong\overline{\Q}_\ell)$ by $\iota\mid\ell$.
+
+\begin{definition}
+A family $(y_\iota)$ has \emph{height $\le c$} if there are $H\ne0$, $\alpha\in\mathbb R$,
+$h_\ell\ge0$ with $\abs{\sigma H}\le e^\alpha$ for all $\sigma\in\Aut(\C)$,
+$\norm{\iota(Hy_\iota)}_\ell\le\ell^{h_\ell}$ for all $\iota\mid\ell$, and
+$\alpha+\sum_{\ell\in S}h_\ell\log\ell\le c$ for all finite $S$.
+\end{definition}
+The multiplier $H$ is the same for all $\iota$, but $y_\iota$ may depend on $\iota$: each prime may
+use its own twist.
+
+\begin{lemma}[Product formula]
+If $z\ne0$ has height $\le c$ and $\abs{\sigma z}\le e^{c'}$ for all $\sigma$, then $c+c'\ge0$.
+\end{lemma}
+
+A \emph{twisted lattice} on $V$ is a family of maps $\Theta_\xi\colon V\to U_\xi$ into inner
+product spaces, with integral structures $U_\xi(\iota)$ and twists \emph{allowed} at each $\ell$.
+A family $y$ has \emph{index} $\le\delta$ (distance from integrality, the same transforming matrix for
+all twists) and \emph{covolume} $\le c$ (Gram determinant for the trivial twist, at all conjugates).
+Let $Z(\xi)=\det(\Theta_\xi^*\Theta_\xi)$.
+
+\begin{theorem}[A twist for each prime]\label{thm:twist}
+Let $\Theta_\xi$ be injective and $y_1,\dots,y_n,z_1,\dots,z_{n'}$ a basis of $V$, with a twist
+$\xi_\iota$ allowed at $\ell$ for each $\iota\mid\ell$. Suppose: $y$ has covolume $\le c$ and index
+$\le\delta$; $\gamma(\xi)\Theta_\xi z_i$ is integral; $\norm{\Theta_1z_i}^2_\sigma\le e^{b_{\rm short}}$;
+and $\iota\mapsto\abs{\gamma(\xi_\iota)}^{-2}$, $\iota\mapsto Z(1)/Z(\xi_\iota)$ have heights
+$\le b_{\rm denom}$, $b_{\rm vol}$. Then
+\[
+  c+2\delta+n'(b_{\rm short}+b_{\rm denom})+b_{\rm vol}\ge0 .
+\]
+\end{theorem}
+\begin{proof}[Proof sketch]
+For every $\iota$,
+$\mathrm{Gram}(1)=\bigl[\abs{\gamma(\xi_\iota)}^{2n'}\mathrm{Gram}(\xi_\iota)\bigr]
+\bigl[\abs{\gamma(\xi_\iota)}^{-2}\bigr]^{n'}Z(1)/Z(\xi_\iota)$. The first factor has height $\le2\delta$
+by integrality; Hadamard and Fischer bound all conjugates of $\mathrm{Gram}(1)$ by
+$e^{c+n'b_{\rm short}}$. Apply the product formula. This is the determinant method of
+transcendence theory (Laurent's interpolation determinants, Bost's slope inequalities), with a twist
+chosen per prime.
+\end{proof}
+
+The target forms $\mathcal T_D$, with the chains of $m$ lifts $\Theta_\vartheta$ for $m$-fold
+twists $\vartheta$ (i.e.\ $\vartheta,\dots,\vartheta^m$ all ramified at its modulus $Q$), form such
+a twisted lattice, and every $\Theta_\vartheta$ is injective (Section~\ref{sec:partC}). Let
+$\dT=\dim\mathcal T_D$.
+
+\subsection{The three theorems and the conclusion}\label{sec:conclusion}
+Let $\Gbar=\prod_w\GL_r(\F_w)$ (places above $p_0,p_1$) and $s\nPoin$, $s\in\Gbar$, the
+translates of the normalised Poincar\'e map $\mathcal S^{\rm ram}\to\mathcal T_D$.
+
+\begin{theorem}[A]
+(a) $\mathcal S^{\rm ram}$ is spanned by integral $\varphi$ with
+$\norm{\Theta_1s\nPoin\varphi}^2_\sigma\le\exp(\hmain-m\,\rem+fa\log^4b)$ for all $s,\sigma$.
+(b) For finite $\mathfrak s\subset\Gbar$, families $s\nPoin\varphi$ ($s\in\mathfrak s$, $\varphi$
+integral) have index $\le\#\mathfrak s\cdot\dim\mathcal S^{\rm ram}\cdot2fa\log^3b$.
+\end{theorem}
+\begin{theorem}[B]
+$\dT\ge1$, and some $\mathfrak s\subset\Gbar$ has $\#\mathfrak s\cdot\dim\mathcal S^{\rm ram}\le
+5\dT\log(1+2b^2)$ and $\dim\sum_{s\in\mathfrak s}s\nPoin(\mathcal S^{\rm ram})\ge(1-4/b^2)\dT$.
+\end{theorem}
+\begin{theorem}[C]
+If $y_1,\dots,y_n$ are independent target forms, $n\ge(1-4/b^2)\dT$, with covolume $\le c$ and
+index $\le\delta$, then $c+2\delta\ge\dT(\hmain-3fa\log^4b)$.
+\end{theorem}
+
+\begin{theorem}[Main inequality]
+$m\,\rem\le fa\log^5b$.
+\end{theorem}
+\begin{proof}
+Put $L=fa\log^4b$. Choose a basis $y_1,\dots,y_n$ of $\sum_{s\in\mathfrak s}s\nPoin(\mathcal
+S^{\rm ram})$ among the short forms of A(a). Hadamard bounds the covolume by
+$n(\hmain-m\,\rem+L)$; A(b) and B bound the index by $\dT I$, $I=10\log(1+2b^2)fa\log^3b$. Theorem~C
+gives $\dT(\hmain-3L)\le n(\hmain+L)-nm\,\rem+2\dT I$. Since $n\le\dT$ and $\hmain+L\ge0$, the main
+amount cancels: $nm\,\rem\le\dT(4L+2I)$, and $n\ge\dT/2$.
+\end{proof}
+
+\begin{theorem}[One-sided bound]
+Let $18480\mid q_0$, $d\equiv q_0/2-1\bmod q_0$ prime, $\eps>0$. Then
+$R_{d,q_0}(y)\le y^{-1/2+\eps}$ for all large $y$.
+\end{theorem}
+\begin{proof}
+Combine Proposition~\ref{prop:rem}, the main inequality, $f=\varphi(q_0)\#\Phi_a$ and
+$\#\Phi_a\le\#\Phi_b\log b$:
+\[
+  R_{q_0}(x)\le\frac{\varphi(q_0)\log^6b}{m}+\abs{R_{q_0}(x_1)}+\log b\,\abs{R_1(x_1)}
+  \le(64\varphi(q_0)+3)\,x^{-1/2+6\delta},
+\]
+using $m\ge\sqrt x$, $\log b\le2x^\delta$, and $\abs{R(x_1)}\le x^{-2}$ by Fact~\ref{fact:pnt}.
+Pass from integers to reals by Lemma~\ref{lem:analytic}(a).
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:grh}]
+For $\rho=1$ use Dirichlet's theorem. Otherwise let $q_0=18480q$, $d_0=9240q-1$. Every prime
+$d\equiv d_0\bmod q_0$ gives parameters, so the one-sided bound and Theorem~\ref{thm:criterion}
+give $L(\rho,\chi')\ne0$ for $\chi'$ induced modulo $q_0$; the Euler factors at $p\mid q_0$ do not
+vanish for $\Re\rho>0$.
+\end{proof}
+
+%======================================================================
+\section{Part 2: Theorem A, the upper bound}
+
+Theorem~A follows from three results on the \emph{composite lift} $B_{\vartheta,\Psi}$: a seesaw
+identity, its divisibility at non-split primes, and its archimedean size.
+
+\subsection{The objects}
+\begin{itemize}
+\item \emph{Source forms} $\mathcal S$: algebraic modular forms on the definite unitary group of a
+rank-$k$ hermitian space $X_0$ over $E$, of weight $(a,0,\dots,0)$ at $a$-places and $0$ elsewhere;
+functions on a finite set of classes with values in a representation with a $\Z$-structure.
+$\dim\mathcal S\le2\dim\mathcal S^{\rm ram}$.
+\item \emph{Target forms} $\mathcal T_D$: automorphic forms of principal level on $\U(Y_0)$, cut out by
+a central idempotent $e_0\in\C[\Gbar]$ built from Green's characters of $\GL_r(\F_w)$. Their
+Harish-Chandra parameters have gaps $\ge\Delta$, so they are cusp forms in finite-dimensional spaces
+(Fact~\ref{fact:cusp}).
+\item \emph{Chains of lifts}: $\Theta_\vartheta$ is a chain of $m$ theta lifts from $Y_0$ up to a
+definite space $Y_m$, lift $j$ with a character of weight $-\kappa_j$ and tame part twisted by
+$\vartheta^j$. The levels are free (Fact~\ref{fact:minkowski}), so kernels unfold into finite sums of
+kernel products.
+\end{itemize}
+
+\subsection{The seesaw identity}
+\begin{theorem}
+There is $c\ne0$, the same for all twists, such that every twist $\vartheta$ has a chain datum
+$\Psi$ with
+\[
+  \Theta_\vartheta\bigl(c^{-1}\Poin\varphi\bigr)=B_{\vartheta,\Psi}\,\varphi\qquad
+  \text{for all ramified source forms }\varphi .
+\]
+\end{theorem}
+So the chain of lifts of a Poincar\'e series is a finite combination of chains of lifts between
+definite spaces $X_0,\dots,X_m$, restricted to $Y_m$; their values are jets of CM theta functions.
+The proof unfolds Bessel periods of theta lifts along the chain (Fact~\ref{fact:unfold}).
+
+\subsection{Where the primes enter: jets of CM theta functions}
+For $\ell$ not split in $K$ let $\pi_\ell$ be the prime above it, $q_\ell$ its norm,
+$\rho_\ell=v(\pi_\ell)/(q_\ell-1)$, and
+\[
+  \gamma_\ell=v(\pi_\ell)\sum_{e\in I_\ell}\ell^{-e},\qquad
+  I_\ell=\{e\ge1\text{ odd}\}\ (\ell\text{ inert}),\quad I_d=\{e\ge1\}.
+\]
+The \emph{partner} of a place $\tau$ for $e$ is $-\ell^e\tau$.
+
+\begin{lemma}[Frobenius]
+For $e\in I_\ell^\circ$ ($I_\ell\cup\{0\}$ adjusted as in the source) and $w\in\cO_E$,
+$\tau(w)^{\ell^e}\equiv\overline{\tau'(w)}\pmod{\pi_\ell}$, where $\tau'=-\ell^e\tau$.
+(Classically: the curve is supersingular at $\ell$.)
+\end{lemma}
+
+\begin{theorem}[Exponent on one curve]
+If $\chiK(\ell)\ne1$ there are $\varpi$ with $v(\varpi)=\rho_\ell$, integral series $\mathcal W$, $\Xi$
+with $\Xi(0)=0$, and $\lambda_{ej}\in\cO$ with
+\[
+  \theta(\varpi z)=\mathcal W(z)\exp\bigl(c_\varpi\Xi(z)\bigr),\qquad
+  \Xi\equiv\sum_{e\in I_\ell^\circ}\sum_{j\ge0}\lambda_{ej}\,(z^{\ell^e}z)^{\ell^j}\pmod{\pi_\ell}.
+\]
+\end{theorem}
+This uses the Lubin--Tate formal group (Fact~\ref{fact:formal}). Products of theta functions along a
+resolution of the identity of $E^n$ have the same normal form, the \emph{couplings}
+$z^{\ell^e}z$ pairing each place with its partner.
+
+\begin{theorem}[The count]
+If $F$ has the normal form at $\ell$, then for every standard filling with $B$ boxes,
+\[
+  v\bigl(\mathrm{jet}_{P_\xi}F\bigr)\ge D_\ell(\mathfrak d)-fn'^3\bigl(1+\log_\ell\max(B,1)\bigr).
+\]
+\end{theorem}
+Killing the couplings costs determinants; Legendre's formula for $j!$ does the rest. For rows of
+lengths $\kappa$, $\sum_\ell2D_\ell\log\ell$ is the prime sum $\sfin$. A \emph{sharpness} theorem
+(the jets are not much more divisible than predicted) is proved here for use in Part~4. On the
+archimedean side, complex multiplication for theta functions (Fact~\ref{fact:cm}) and the
+Chowla--Selberg formula (Fact~\ref{fact:bg}) show that conjugates of jets are jets of conjugate curves
+at a scale $\varsigma$ with $\abs{\varsigma}^2=\Omega^{-1}$, so their size is bounded by $\sinf$.
+
+\subsection{Divisibility and size of the composite lift}
+Let $\mathrm{gain}_\ell=m\bigl(\sum_{\tau\in\Phi_a}s_\ell(a,\tau)+kS_\ell\bigr)$, the exponent of
+$\ell$ the $m$ lifts should gain (each differentiates $a$ times along a long row at each $a$-place
+and $\kappa(\tau)$ times in about $k$ further rows). It vanishes unless $\ell$ is non-split and
+$\ell<x_1$, and $2\sum_\ell\mathrm{gain}_\ell\log\ell$ reproduces the prime sums.
+
+\begin{theorem}[Divisibility]
+There are $\mathrm{err}_\ell\ge0$, zero unless $\ell=N$ or $\ell$ is non-split with $\ell<x_1$,
+with $\sum_\ell\mathrm{err}_\ell\log\ell\le fa\log^3b$, such that for each $\iota\mid\ell$ a submodule
+of integral ramified source forms of colength dividing $\ell^{\mathrm{err}_\ell\dim\mathcal S}$ is
+carried by every $B_{\vartheta,\Psi}$ (modulus prime to $\ell$) to forms divisible by
+$\ell^{\mathrm{gain}_\ell-\mathrm{err}_\ell}$.
+\end{theorem}
+Split and large primes lose nothing; non-exceptional small primes follow from the count; at
+\emph{exceptional} inert primes, which pair two $a$-places, one applies a scaled Hecke operator and
+needs its elementary divisors (\S\ref{sec:eldiv}, Fact~\ref{fact:hecke}); at $N$ one only bounds the
+denominator.
+
+\begin{theorem}[Size]
+For the trivial twist, if all conjugate values of $\varphi$ have squared norm $\le e^{\beta_0}$, those
+of $B_{1,\Psi}\varphi$ are at most
+\[
+  \exp\Bigl(\beta_0+\hmain-m\,\rem+2\sum_{\ell\in\mathcal N}\mathrm{gain}_\ell\log\ell+fa\log^3b\Bigr).
+\]
+\end{theorem}
+Dividing by the guaranteed power of each prime (a rational number $c_B$) removes the gain term.
+Short integral forms span the ramified source forms (Fact~\ref{fact:short}). Together these give
+Theorem~A.
+
+\subsection{Elementary divisors of a Hecke operator}\label{sec:eldiv}
+At an exceptional inert prime, an abstract \emph{edge Hecke operator} on a Frobenius cycle is
+onto the lattice of integral source forms modulo $\ell^{j_0}$ up to colength
+$(3c_{\rm div}+\theta j_0)\abs{\mathcal V}\abs I$. Tools: a root lemma, an averaging map, Hermite
+and Smith forms (Fact~\ref{fact:smith}), and the combinatorial Nullstellensatz with multiplicity
+(Fact~\ref{fact:cn}).
+
+%======================================================================
+\section{Part 3: Theorem B, spanning}
+
+Theorem~B says the target is not much larger than what the source reaches: about
+$\log b\cdot\dT/\dim\mathcal S^{\rm ram}$ translates of the Poincar\'e map span all but a $4/b^2$
+fraction of the target. It is a Petersson-formula (relative trace formula) computation.
+
+\emph{Linear algebra.} If a map $B$ into a unitary representation of a finite group is nearly an
+isometry onto a stable subspace $\mathcal H_0$, and $\sum_s\norm{B^*sB}^2$ is nearly as small as
+Cauchy--Schwarz allows, then every subspace has a small preimage under some translate, and a greedy
+choice of translates spans almost all of $\mathcal H_0$.
+
+\emph{The hypotheses for the Poincar\'e map.}
+\begin{enumerate}[label=(\arabic*)]
+\item \emph{Unfolding} (Fact~\ref{fact:unfold2}). Petersson products of Poincar\'e series are amplitude
+sums over rational $\gamma$ of orbital integrals of Bessel functions; then
+$\sum_s\norm{P^*sP}^2\le(1+9b^{-4})\mathcal D_{\rm main}$ and $e_0P$ is a near isometry with error
+$5b^{-4}$.
+\item \emph{Main term.} The big-cell contribution is bounded by a sieve over Bruhat coordinates,
+using one-sided Poisson summation, Siegel's mass formula, the Bruhat big cell, and Green's character
+degrees to count the labels $e_0$ discards (Facts~\ref{fact:poisson}--\ref{fact:green2}).
+\item \emph{Local estimates.} Sieve systems at each place, built as integrals over a position and two
+frames: at complex places from discrete-series Bessel functions (Plancherel, Laplace's method, a
+stationary point), at finite places from mass and decay bounds.
+\item \emph{Remaining terms.} Size times count: one orbit at a time, a gain for pairs over a block,
+and a count of pairs by Siegel's lemma (Fact~\ref{fact:siegellemma}).
+\item \emph{Dimension of the target.} Equality of multiplicities: a simple trace formula without
+truncation (Fact~\ref{fact:trace}) shows Hecke operators have equal traces on forms of the relevant
+type on any two hermitian spaces whose parameters have gap $\ge\Delta$; on a definite space
+dimensions are class sums (Fact~\ref{fact:dim}).
+\end{enumerate}
+Equality of multiplicities and a restriction theorem for discrete-series coefficients are reused in
+Part~4.
+
+%======================================================================
+\section{Part 4: Theorem C, the lower bound}\label{sec:partC}
+
+Theorem~C applies Theorem~\ref{thm:twist} to the target lattice. It needs auxiliary forms to complete
+the basis, a twist $\xi_\iota$ for each $\iota$ from a \emph{regular family}, and the decisive bound
+\[
+  \iota\mapsto Z(1)/Z(\xi_\iota)\ \text{ has height }\le\dT\bigl(b+fa\log^4b-\hmain\bigr).
+\]
+So $\hmain$ appears a second time, as the height of a ratio of Gram determinants of chains of
+theta lifts, controlled by ratios of twisted to untwisted Hecke $L$-values.
+
+\subsection{The determinant of a chain of lifts}
+\begin{theorem}
+\begin{enumerate}[label=(\alph*)]
+\item (Injectivity) For every $m$-fold twist, $\Theta_\vartheta$ is injective on principal forms on
+$Y_0$.
+\item (Norm of the chain) On $\mathcal T_D$,
+$\Theta_\vartheta^*\Theta_\vartheta=c(\vartheta)\,c_Q^m\,R_{1,\vartheta}R_{2,\vartheta^2}\cdots
+R_{m,\vartheta^m}$, with $\abs{c(\vartheta)}=C(\Nm Q)^{e/2}\prod_{i<j}q_{ij}(\vartheta)$.
+\item (Factorisation)
+\[
+  \frac{Z(\vartheta)}{Z(1)}=\Bigl((\Nm Q)^{e/2}\prod_{1\le i<j\le m}q_{ij}(\vartheta)\Bigr)^{\dT}
+  \prod_{j=1}^m\frac{Z_j(\vartheta)}{Z_j(1)},
+\]
+where $Z_j$ is the determinant of the single lift $W_j\to V_j$.
+\end{enumerate}
+\end{theorem}
+The chain is arranged as a triangle of lifts and transposed lifts: Rallis' inner product formula
+(Fact~\ref{fact:rallis1}) handles the first lift of each row, exchange identities move a lift past a
+transposed lift in each square.
+
+\subsection{The exchange identity}
+\begin{theorem}
+Let $\mathrm{rk}\,W=\mathrm{rk}\,V+\mathrm{rk}\,V'$, $\mathrm{rk}\,V=\mathrm{rk}\,V'+2e$, with the sign
+conditions of the source. For a Schwartz vector $v'$ there are $C>0$ and $v$ such that for every
+modulus $\mathfrak m$ and tame $\nu$ some $c$ with $\abs c^2=C\,L^{\mathfrak m}_*(e;\nu)\ne0$ satisfies
+\[
+  \mathcal I^{W,V}_{\gamma,\alpha}(v\otimes\phi)(g)=c\int_{[\U(V')]}
+  \theta^{V',W}_{\alpha',\gamma}(v'\otimes\phi')(h,g)\,dh .
+\]
+\end{theorem}
+The proof avoids Eisenstein series: it compares the two theta integrals by Fourier coefficients at
+the top of a tower of spaces and descends by constant terms (Facts~\ref{fact:tower}--\ref{fact:three}).
+
+\subsection{The cost of one lift}
+\begin{theorem}
+For a regular family $\xi$ and $1\le j\le m$, $\iota\mapsto Z_j(1)/Z_j(\xi_\iota)$ has height
+$\le\dT\,k\,(\beta_D\log b-\hdir)$.
+\end{theorem}
+Ingredients: a \emph{comparison operator} built from gluing maps and three exchange identities, on
+which the twist acts by a scalar (a seesaw for one lift); theta lifts of characters of $\U(1)$, whose
+squared norms are Hecke $L$-values (Fact~\ref{fact:rallis2}); test forms orthogonal to the
+\emph{false lifts}, whose periods vanish (Fact~\ref{fact:descent}); and sharpness of CM jets from
+Part~2.
+
+\subsection{Regular families of twists}
+A family is \emph{regular} if at each $\iota\mid\ell$ the twist $\xi_\iota$ makes small both the
+$\ell$-adic denominators of projections of integral forms onto lifted forms and the $\ell$-adic
+divisibility of the twisted $L$-value ratios.
+
+\begin{theorem}
+All admissible data have a regular family of $m$-fold twists.
+\end{theorem}
+
+\begin{theorem}[Twisting theorem]
+For finitely many rows $R_i$ there is an $m$-fold anticyclotomic twist $\xi_\iota$ of $\ell$-power
+order, ramified at new auxiliary primes, such that for every $j\le m$, with $\psi=\psi_{\xi_\iota^j}$:
+$\Sel(\psi R_i)$ is short, and the twisted $L$-value ratios have $\ell$-adic valuation $\le e'_\ell$.
+\end{theorem}
+Inputs: Galois representations of eigenforms on definite unitary groups (Fact~\ref{fact:galois}),
+Chebotarev (Fact~\ref{fact:cheb}), a Greenberg--Wiles bound (Fact~\ref{fact:gw}), and a lemma on roots
+of unity.
+
+\begin{theorem}[Bound for denominators; Ribet's method]
+If the twist is auxiliary and the twisted main summands have short Selmer groups, an operator of
+large determinant clears the $\ell$-adic denominator of the projection to the space of lifts of
+integral forms orthogonal to the false lifts; the loss per unit rank is the clearing bound
+$\beta_\ell$.
+\end{theorem}
+The method is Ribet's, in a Fitting-ideal form with Taylor--Wiles auxiliary places; Ribet's element is
+built for conjugate self-dual representations and its top coefficient bounded by Selmer groups and
+local defects (Facts~\ref{fact:odd}--\ref{fact:fitting}).
+
+\emph{Local loss above $\ell$.} The Hodge--Tate weights lie near $\pm\kappa_j$, as large as $b$, far
+outside the Fontaine--Laffaille range for every $\ell<b$. The loss is bounded with Breuil--Kisin
+modules inside $A_{\inf}$ (Facts~\ref{fact:duality}, \ref{fact:kisin}); the sparseness of the
+$b$-places is used here to bound cup-product defects.
+
+\subsection{Proof of Theorem C}
+Complete $y$ by at most $4\dT/b^2$ auxiliary forms whose lifts have squared norm
+$\le\exp(2x_1^2b^2)$, made integral by numbers $\gamma(\vartheta)$. For a regular family,
+$\abs{\gamma(\xi_\iota)}^{-2}$ has height $\le b$ and $Z(1)/Z(\xi_\iota)$ the height above.
+Theorem~\ref{thm:twist} gives $c+2\delta\ge\dT(\hmain-3fa\log^4b)$.
+
+%======================================================================
+\section{Published results used without proof}\label{sec:facts}
+
+These are the results the Lean code classes as known (folder \texttt{Lib}). The Lean statements are
+often weaker than or differently shaped from the literature; the source states what the code proves
+and has \emph{not} compared them with their sources.
+
+\begin{fact}[Landau's lemma]\label{fact:landau}
+Let $E\colon\mathbb R\to\mathbb R$ be measurable, $\abs{E(v)}\le Ce^v$, with Laplace transform
+continuing meromorphically from $\Re s>2$ with at most simple poles in $\Re s>0$, residues $r(\rho)$.
+If $E(v)\le e^{(\beta-1)v}$ for large $v$ and $\Re r(x)\ge0$ for real $x>\beta$, then $r(\rho)=0$
+for $\Re\rho>\beta$. \emph{Source:} Montgomery--Vaughan, \emph{Multiplicative Number Theory I}, Lemma 15.1.
+\end{fact}
+
+\begin{fact}[Choice of the prime]\label{fact:prime}
+Let $\beta>1/2$, $H\in\mathbb R$, and $a$ a class mod $N$ all of whose primes are $\equiv7\bmod8$ and
+prime to $N$. Some prime $d\equiv a\bmod N$ has $L(s,\xi\chiK)\ne0$ for all $\xi\bmod N$, $\Re s\ge\beta$,
+$\abs{\Im s}\le H$. \emph{Sources:} zero density for quadratic twists; Jutila (1975),
+Heath-Brown (1995). The Lean file proves a weak form via P\'olya--Vinogradov.
+\end{fact}
+
+\begin{fact}[PNT in progressions]\label{fact:pnt}
+For $d$ odd prime, $q$ prime to $d$, and every $B$: $\abs{R_q(y)}\le(\log y)^{-B}$ for large $y$.
+\emph{Source:} Siegel--Walfisz; Montgomery--Vaughan Cor.~11.19 (Lean: $3$--$4$--$1$ zero-free region and a
+Tauberian argument).
+\end{fact}
+
+\begin{fact}[Primes in windows]\label{fact:windows}
+For $4\mid u$, $A\ge1$ and large $W$: whenever $u^e\le W^A$ and $U\in[W,W^A]$, some prime
+$p\equiv1\bmod u^e$ has $\log p\in[U,U+W]$. \emph{Source:} Newman's method; cf.\ Siegel--Walfisz.
+\end{fact}
+
+\begin{fact}[Standard algebraic number theory]
+Degree bounds for fields with roots of unity; $K\subset\Q(\zeta_d)$; splitting of primes in $K$;
+unramifiedness of a CM field over its real subfield when it contains suitable $i,\beta$.
+\end{fact}
+
+\begin{fact}[Minkowski]\label{fact:minkowski}
+If $\prod\Nm w_i>(2n)^{[E:\Q]}$ and $\mathcal K$ consists of integral elements $\equiv1$ at all $w_i$,
+then $\Gamma_n\cap g\mathcal Kg^{-1}=1$.
+\end{fact}
+
+\begin{fact}[Green]
+The idempotents $e_c$ of Green's irreducible characters $\Xi_c$ of $\GL_r(\F)$ are orthogonal;
+hyperplane sums kill $e_c$ unless $z_\chi$ is a root of $c$. \emph{Source:} Green (1955).
+\end{fact}
+
+\begin{fact}[Cusp kernels]\label{fact:cusp}
+Discrete-series kernels with large Harish-Chandra gaps are cusp kernels; their invariant forms are
+finite dimensional. \emph{Sources:} Borel; Satake; Godement (S\'em.\ Cartan 10).
+\end{fact}
+
+\begin{fact}[Formal group]\label{fact:formal}
+For $d\equiv7\bmod8$, a scaled formal parameter $\mathcal Y=\mathcal U(\varpi z)/\varpi$ is integral
+and $\mathcal Y\equiv\sum_jz^{q_\ell^j}\pmod{\pi_\ell}$. \emph{Source:} after Lubin--Tate.
+\end{fact}
+
+\begin{fact}[CM theta functions]\label{fact:bg}
+(a) Chowla--Selberg: $\mathrm{area}(C^\sigma)\abs{\sigma u}^2=\pi e^{\gamma-\Re L'/L(1,\chiK)}2\pi/\sqrt d$
+for a unit $u$. (b) Theta functions as Mumford's $\mathcal E_{\mathcal F}$ (\emph{Tata Lectures on
+Theta I}). (c) Isogenies (Silverman, ch.~IV, VII).
+\end{fact}
+
+\begin{fact}[Complex multiplication for theta functions]\label{fact:cm}
+$\sigma\in\Gal(\C/K)$ takes Taylor series of twisted translates of $\theta$ for $\Omega_0\cO_K$ to
+those for the conjugate lattice, with an adelic $\beta_\sigma$ (not identified with the Artin map).
+\emph{Sources:} Shimura (1971) Thm.~5.4; Milne, \emph{Complex Multiplication}, 9.17.
+\end{fact}
+
+\begin{fact}[Unfolding of Bessel periods]\label{fact:unfold}
+Unfolding of theta integrals along gradings / Bessel groups. \emph{Sources:} Wang Peng Jun (2025);
+Gomez--Zhu (2014); Furusawa--Morimoto (2025).
+\end{fact}
+
+\begin{fact}[Hecke transfer]\label{fact:hecke}
+At a split place $w$ of norm $q$, $P_w(U)\Theta v=\prod_{l<n'}(1-q^l\alpha U)\,\Theta P_w(q^{n'}\alpha
+\beta^{-1}U)v$ for spherical $v$. \emph{Sources:} Howe (1979); Rallis (1982); Kudla (1986).
+\end{fact}
+
+\begin{fact}[Short bases]\label{fact:short}
+Some $\Xi\in\GL_n(E)$ with $g^{-1}\Xi$ integral has entries $\le6c_E(fn)^2$ at every embedding.
+\emph{Source:} Lagarias--Lenstra--Schnorr (1990).
+\end{fact}
+
+\begin{fact}[Hermite and Smith forms]\label{fact:smith}
+Standard normal forms over valuation domains.
+\end{fact}
+
+\begin{fact}[Combinatorial Nullstellensatz with multiplicity]\label{fact:cn}
+\emph{Sources:} Alon (1999); Ball--Serra (2009).
+\end{fact}
+
+\begin{fact}[Dimension of algebraic forms]\label{fact:dim}
+With trivial stabilisers, $\dim=\#(\Gamma\backslash G/\mathcal K)\dim W$, and the class number is the
+mass. \emph{Source:} cf.\ Gross, \emph{Algebraic modular forms} (1999).
+\end{fact}
+
+\begin{fact}[Comparison of traces]\label{fact:trace}
+For hermitian spaces of equal rank and parameters with gap $\ge500n^3+10n^5$, a test function cuspidal
+at a split place has equal traces on both. \emph{Sources:} Labesse (2011); Harish-Chandra (1966);
+Green (1955).
+\end{fact}
+
+\begin{fact}[Weil integration, Tate]\label{fact:unfold2}
+Unfolding over a discrete subgroup; density of $E$ in $\mathbb A_f$. \emph{Sources:} Bourbaki; Tate's
+thesis; Cassels.
+\end{fact}
+
+\begin{fact}[One-sided Poisson summation]\label{fact:poisson}
+\emph{Source:} Tate (1950).
+\end{fact}
+
+\begin{fact}[Big cell]
+Uniqueness of the Bruhat decomposition on the big cell (no source given).
+\end{fact}
+
+\begin{fact}[Siegel's mass formula and local densities]
+\emph{Sources:} Siegel (1935); Weil (1965).
+\end{fact}
+
+\begin{fact}[Green's degrees; totient bound]\label{fact:green2}
+$\abs{\Xi_c(1)}^2/\#G\ge(1-r/q)/q^r$; $n\le\varphi(n)(2\log n+1)$.
+\end{fact}
+
+\begin{fact}[Plancherel]
+Standard Fubini/Cauchy--Schwarz/Plancherel bound.
+\end{fact}
+
+\begin{fact}[Siegel's lemma]\label{fact:siegellemma}
+\emph{Source:} Bombieri--Vaaler (1983), via Minkowski's second theorem.
+\end{fact}
+
+\begin{fact}[Rallis' inner product formula, coset form]\label{fact:rallis1}
+For $2\,\mathrm{rk}\,S<\mathrm{rk}\,S'$ and sharp finite data, the lift is injective and
+$\pair{Ly',Ly}=\sum_\gamma A\,c\,\mathrm{mc}(\gamma)\pair{y',R(\gamma)y}$. \emph{Sources:} Rallis (1984,
+1987); J.-S.~Li (1992).
+\end{fact}
+
+\begin{fact}[Tower property]\label{fact:tower}
+Constant terms of theta integrals along an isotropic line. \emph{Sources:} Rallis (1984); C.~Wu (2013).
+\end{fact}
+
+\begin{fact}[Constancy in equal rank]
+A weak substitute for strong approximation (no source given).
+\end{fact}
+
+\begin{fact}[Three inputs]\label{fact:three}
+Non-vanishing of $L^S(z,\nu)$ for real $z\ge1$ (Tate; Lang); a Freitag-type vanishing lemma;
+Landherr's classification of hermitian spaces (Landherr 1936; Kneser 1969).
+\end{fact}
+
+\begin{fact}[Descents, periods, Hecke operators]\label{fact:descent}
+\emph{Sources:} Walls (2015); Rallis (1984); Howe; Kudla.
+\end{fact}
+
+\begin{fact}[Rallis' inner product formula, integral form; rank-one vacuum sums]\label{fact:rallis2}
+The sum of vacuum coefficients in rank one is $L^{S'}(n',\nu^{-1})$ over a partial Euler product of
+$\zeta_{E^+}(2n')$. \emph{Sources:} Shimura (1975); Yang (1997); Harris--Li--Skinner (2005).
+\end{fact}
+
+\begin{fact}[Vanishing lift kills real convolution; peaks; reproducing formula]
+\emph{Sources:} Rallis (1984), Li (1992); Poor--Yuen (2000); B\"ocherer (1983).
+\end{fact}
+
+\begin{fact}[Galois representations]\label{fact:galois}
+Eigenforms on definite unitary groups have attached $\ell$-adic representations, compatible at
+spherical places, crystalline above $\ell$ with the right Hodge--Tate jumps. A weak analogue of
+Shin; Chenevier--Harris (2013); Barnet-Lamb--Gee--Geraghty--Taylor (2014); Labesse (2011).
+\end{fact}
+
+\begin{fact}[Chebotarev]\label{fact:cheb}
+\emph{Source:} Milne, \emph{Class Field Theory}, VIII~7.4.
+\end{fact}
+
+\begin{fact}[Greenberg--Wiles lower bound]\label{fact:gw}
+\emph{Source:} Darmon--Diamond--Taylor (1995), Thm.~2.19.
+\end{fact}
+
+\begin{fact}[Odd classes]\label{fact:odd}
+Odd cocycles $G_E\to(\cO/\ell^\nu)(-e)$ unramified off $\ell$ have bounded length.
+\emph{Sources:} Mazur--Wiles (1984); Greither (1992).
+\end{fact}
+
+\begin{fact}[Spherical chain lemma; Taylor--Wiles freeness]
+\emph{Sources:} Tadi\'c (1986), Bernstein (1984); Taylor--Wiles (1995), Clozel--Harris--Taylor (2008).
+\end{fact}
+
+\begin{fact}[Fitting bound; Brauer--Nesbitt]\label{fact:fitting}
+\emph{Sources:} elementary divisors; Taylor (1991); Rouquier (1996).
+\end{fact}
+
+\begin{fact}[Local duality]\label{fact:duality}
+\emph{Sources:} Serre, \emph{Galois Cohomology} II~\S5; Milne, \emph{Arithmetic Duality Theorems} I~2.3, 2.8.
+\end{fact}
+
+\begin{fact}[Kummer charts and Breuil--Kisin modules]\label{fact:kisin}
+\emph{Sources:} Kisin (2006); Bhatt--Morrow--Scholze (2018); Cais--Liu (2016).
+\end{fact}
+
+%======================================================================
+\section{Caveats and sources}
+
+\begin{itemize}
+\item The source PDF is unrefereed and was drafted by an AI from the Lean code; where text and code
+differ, the code is right.
+\item 84 auxiliary steps are cited only by statement and Lean name.
+\item The Facts above have not been compared with their sources; the Lean versions are often weaker.
+\item This summary compresses a 145-page text; constants and many hypotheses are simplified. Consult
+the source for exact statements.
+\end{itemize}
+
+\noindent\textbf{Sources.}
+\begin{itemize}
+\item \texttt{GRH-reading.pdf} and \texttt{REPORT.md}:
+\url{https://github.com/gmailbob/verify-RH-Lean}
+\item The Lean proof: \url{https://github.com/lsernau/grh-lean}
+\item Alp\"oge's remark: \url{https://alpo.ge/remark.pdf}
+\end{itemize}
+
+\end{document}
