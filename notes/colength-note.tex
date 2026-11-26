@@ -1,0 +1,218 @@
+\documentclass[11pt,a4paper]{amsart}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{enumitem,xcolor,xurl}
+\usepackage[colorlinks=true,linkcolor=blue!50!black,urlcolor=blue!50!black]{hyperref}
+\sloppy
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{fact}[theorem]{Fact}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\cO}{\mathcal{O}}
+\newcommand{\GL}{\mathrm{GL}}
+\newcommand{\SL}{\mathrm{SL}}
+\newcommand{\Sym}{\operatorname{Sym}}
+\newcommand{\abs}[1]{\lvert #1\rvert}
+\newcommand{\ord}{\operatorname{ord}}
+\newcommand{\length}{\operatorname{length}}
+\newcommand{\col}[1]{\xrightarrow{\;#1\;}}
+
+\title[Colength and elementary divisors of Hecke operators]{Colength and the elementary divisors of a
+Hecke operator:\\ a tool from the Lean GRH proof, tested against partition congruences}
+\date{27 November 2026}
+
+\begin{document}
+\begin{abstract}
+This note extracts two pieces of the Lean proof of GRH (\texttt{lsernau/grh-lean}; Sections~5 and~9
+of \emph{GRH-reading.pdf} in \texttt{gmailbob/verify-RH-Lean}): a small calculus of
+\emph{colength} for lattices and operators, and a theorem saying that a suitably scaled Hecke
+operator at an inert prime, in very large weight, is onto the lattice of integral forms modulo
+$\ell^{j_0}$ up to a small colength. We then test the theorem against the Ramanujan--Watson--Atkin
+congruences for $p(n)$. The test is negative: the hypotheses cannot hold over $\Q$, and the theorem
+measures the opposite regime from the one partition congruences live in. The colength calculus
+itself is elementary and usable as bookkeeping anywhere.
+\end{abstract}
+\maketitle
+
+\section{The colength calculus}
+
+Let $O$ be a commutative ring, $\mathcal H,\mathcal H'$ modules over $O$, and
+$\mathcal A,\mathcal B,\mathcal C\subseteq\mathcal H$, $\mathcal A',\mathcal B'\subseteq\mathcal H'$
+submodules.
+
+\begin{definition}[Colength]
+Write $\mathcal A\col{z}\mathcal B$, ``the colength of $\mathcal B$ in $\mathcal A$ divides $z$'', if
+every finite family $(\varphi_j)_{j\in J}$ in $\mathcal A$ is carried into $\mathcal B$ by a
+$J\times J$ matrix $u$ over $O$ with $\det u\mid z$, i.e.\ $\sum_{j'}u_{jj'}\varphi_{j'}\in\mathcal B$
+for all $j$. ($\mathcal B\subseteq\mathcal A$ is not required.)
+
+An endomorphism $F$ of $\mathcal H$ is \emph{onto $\mathcal A$ modulo $\varpi^n$ up to colength $c$}
+if $F(\mathcal A)\subseteq\mathcal A$ and $\mathcal A\col{\varpi^\nu}F(\mathcal A)+\varpi^n\mathcal A$
+for an integer $0\le\nu\le c$.
+\end{definition}
+
+\begin{lemma}[Calculus]\label{lem:calculus}
+\begin{enumerate}[label=(\alph*)]
+\item If $\mathcal A\subseteq\mathcal B$ then $\mathcal A\col1\mathcal B$; if $\mathcal A\col z\mathcal B$
+and $z\mid z'$ then $\mathcal A\col{z'}\mathcal B$; if $\mathcal A\col z\mathcal B\col{z'}\mathcal C$
+then $\mathcal A\col{zz'}\mathcal C$.
+\item (Pull-back) Let $\mathcal A\col z\mathcal B$ and $F\colon\mathcal H'\to\mathcal H$ linear with
+$F(\mathcal A')\subseteq\mathcal A$ and ($h\in\mathcal A'$, $F(h)\in\mathcal B$) $\Rightarrow
+h\in\mathcal B'$. Then $\mathcal A'\col z\mathcal B'$.
+(Push-forward) If $F\colon\mathcal H\to\mathcal H'$, $\mathcal A'\subseteq F(\mathcal A)+\mathcal B'$
+and $F(\mathcal B)\subseteq\mathcal B'$, then $\mathcal A'\col z\mathcal B'$.
+\item If $F(\mathcal A)\subseteq\mathcal A$, $\mathcal A\col zF(\mathcal A)+\gamma\mathcal A$ and
+$\mathcal A\col{z'}\mathcal B+\gamma\mathcal A$, then
+$\mathcal A\col{zz'}F(\mathcal B)+\gamma\mathcal A$.
+\item (Composition) If $F_1,F_2,\dots$ are onto $\mathcal A$ modulo $\varpi^n$ up to colengths
+$c_1,c_2,\dots$, then $F_1F_2\cdots$ is onto $\mathcal A$ modulo $\varpi^n$ up to colength
+$c_1+c_2+\cdots$.
+\end{enumerate}
+\end{lemma}
+
+\begin{lemma}[Over a valuation ring]\label{lem:valuation}
+Let $O$ be a valuation domain.
+\begin{enumerate}[label=(\alph*)]
+\item If a square matrix $A$ over $O$ indexed by $I$ has $\det A\mid z$ and image in
+$\mathcal B\subseteq O^I$, then $O^I\col z\mathcal B$. In particular $O^I\col{\gamma^{\#I}}\gamma O^I$,
+and $\mathcal B+\operatorname{Span}(\Gamma)\col{z^{\#\Gamma}}\mathcal B+z\mathcal H$ for finite
+$\Gamma$. (Proof: Smith normal form, imposing the divisibility conditions one at a time.)
+\item If $O$ is a DVR and $\mathcal A$ is finitely generated, $\mathcal A\col z\mathcal B$ implies
+$\length\mathcal A/(\mathcal A\cap\mathcal B)\le\ord z$. If $F$ has elementary divisors
+$\ell^{\eta_1},\dots,\ell^{\eta_n}$ on $\mathcal L\cong O^n$, then
+\[
+\length_{O}\,\mathcal L/\bigl(F(\mathcal L)+\ell^{j_0}\mathcal L\bigr)=\sum_i\min(\eta_i,j_0)\cdot
+\length(O/\ell).
+\]
+\end{enumerate}
+\end{lemma}
+
+These are elementary; their value is that they make the bookkeeping for iterated operators
+additive (Lemma~\ref{lem:calculus}(d)). In the GRH proof a family with
+$\mathcal A\col{\ell^e}\mathcal B$, $\mathcal B$ the vectors integral at $\iota\mid\ell$, has index
+at most $e\log\ell$ at $\ell$.
+
+\section{The elementary-divisor theorem}
+
+\begin{definition}[Frobenius cycle]
+A \emph{Frobenius cycle} consists of a prime $\ell$, a power $P\ge5$ of $\ell$, a local ring $R$
+whose residue field has $q=P^\nu$ elements, a valuation domain $\cO$ of characteristic $0$ with
+$w\in\cO$, $w^2=\ell$, and ring maps $\varphi_i\colon R\to\cO$, $i\in\Z/\nu$ (\emph{letters}),
+alternately even and odd, with $\varphi_{i+1}(\xi)\equiv\varphi_i(\xi)^P\bmod\ell$.
+\end{definition}
+
+Model: $\ell$ inert of residue degree $\nu$ in a CM or totally real field, the letters being the
+embeddings, composed with complex conjugation at the odd ones. Forms are
+$h=\sum_\beta h_\beta z^\beta$, $\beta=(\beta_i)$ a family of exponent vectors of degree $a$ in $k$
+variables per letter (so $\bigotimes_i\Sym^a$ of the standard representation of $\GL_k$), and
+$g\in\GL_k(R)$ acts on letter $i$ by $\varphi_i(g)$ (even) or $\varphi_i({}^tg^{-1})$ (odd). For
+$0<e\le k/2$ the parahoric $\mathcal P_e$ indexes the \emph{edges} $L'\subseteq L$ with
+$\ell L\subseteq L'$, $\dim L/L'=e$. The \emph{edge Hecke operator} $A$ sums, over the edges into a
+vertex, the value at the origin of the edge, transported by the edge's basis change and scaled by the
+\emph{depth} matrix $\mathsf D_\ell$ (a power of $\ell$ for each ``deep'' variable). This is the
+weight-$a$ Hecke operator at $\ell$ for the edge type $e$, normalised to the ``halfway lattice''.
+
+\begin{definition}[Size conditions]
+$0<e$, $2e\le k$, $0<\theta\le1$, and
+\[
+a^4\le q,\qquad\bigl(\nu k\log q/\theta\bigr)^5P^{3e}\le a .
+\]
+The divisor constant is $c_{\mathrm{div}}=\nu a\bigl(P^{-2e}+e^2/(kP)\bigr)$.
+\end{definition}
+
+\begin{theorem}[Elementary divisors]\label{thm:eldiv}
+Let $A$ be the edge Hecke operator of a Frobenius cycle, $\pi\colon\cO^{\mathcal V\times I}\to\mathcal M$
+linear and $y\in\operatorname{End}(\mathcal M)$ with $y\pi=\pi A$. Under the size conditions, for
+every $j_0\ge0$, $y$ is onto $\mathcal L=\pi(\cO^{\mathcal V\times I})$ modulo $\ell^{j_0}$ up to
+colength
+\[
+\bigl(3c_{\mathrm{div}}+\theta j_0\bigr)\,\abs{\mathcal V}\,\abs{I}.
+\]
+\end{theorem}
+
+So per basis vector the operator loses about $3\nu a(P^{-2e}+e^2/(kP))+\theta j_0$: the loss is
+concentrated in a proportion of order $1/P$ of the directions.
+
+\subsection*{How it is proved}
+\begin{enumerate}
+\item \emph{Factorisation.} With weights $\omega_\beta=\prod_i\ell^{c_0}/\binom a{\beta_i}$ making
+$\rho(g)$ and $\rho({}^tg)$ adjoint, $A\,\mathrm{diag}(\omega)={}^t\mathrm{Res}'\circ(\Gamma\otimes\omega)
+\circ\mathrm{Res}$, where $\mathrm{Res}$ restricts a form to the halfway lattice of each edge.
+\item \emph{Ends.} $\mathrm{Res}=\mathcal Q\Xi$ with $\mathcal Q$ split injective and
+$\det\Xi\mid w^{\abs{\mathcal V_H}\lfloor c_{\mathrm{div}}\abs{\mathcal B}\rfloor}$: a large elementary
+divisor produces a form all of whose translates have only deep monomials, and the dimensions of such
+spaces are bounded by a combinatorial Nullstellensatz with multiplicity (Alon; Ball--Serra).
+\item \emph{Middle.} Up to $\theta\abs{\mathcal V_H}\abs{\mathcal B}$ extra vectors, the middle map is
+invertible up to $\ell^{2\nu c_0}$. The tools are a \emph{root lemma} (Stepanov's zeros-against-degree
+count along Frobenius-twisted lines), an \emph{averaging map} built from Schur-algebra traces, and a
+count of forms of bounded \emph{defect} by a cone-volume argument.
+\end{enumerate}
+The weight inequalities in the root lemma are related, by the source, to Ghate--Jana (2025) and
+Imai--Koskivirta (2021).
+
+\section{Test against partition congruences}
+
+Take Ramanujan's congruences and their prime-power extensions,
+\[
+p(5^jn+\delta_{5,j})\equiv0\pmod{5^j},\quad
+p(7^jn+\delta_{7,j})\equiv0\pmod{7^{\lfloor j/2\rfloor+1}},\quad
+p(11^jn+\delta_{11,j})\equiv0\pmod{11^j}
+\]
+(Watson; Atkin). The classical proofs iterate $U_\ell$ on a lattice of weight-$0$ modular functions on
+$\Gamma_0(\ell)$, written in powers of a Hauptmodul, and show that the entries of the matrix of $U_\ell$
+are divisible by powers of $\ell$ that grow linearly with the indices. Three things block Theorem~\ref{thm:eldiv}.
+
+\subsection*{1. The hypotheses fail over $\Q$}
+For forms on $\GL_2$ over $\Q$ one has $\nu=1$ (one letter), $k=2$, $e=1$, $q=P$. The size conditions
+then require $P^{3}\le a$ and $a^4\le P$, which is impossible. In general they force
+$P^{3e}\le a\le P^{\nu/4}$, so $\nu\ge12e$: the theorem needs $\ell$ inert of residue degree at least
+$12$ in the field of definition, and weight $a$ at least $P^3$. It is a statement about forms over
+fields of large degree in very large parallel weight.
+
+\subsection*{2. It measures the opposite regime}
+The theorem bounds how far a Hecke operator is from \emph{surjective} modulo $\ell^{j_0}$: almost all
+elementary divisors are small. Partition congruences need the opposite: $U_\ell$ maps the relevant
+lattice into $\ell\cdot(\text{lattice})$, so that iterates gain powers of $\ell$. In colength terms,
+if $U(\mathcal L)\subseteq\ell^{j_0}\mathcal L$ then the colength of $U(\mathcal L)+\ell^{j_0}\mathcal L$
+in $\mathcal L$ is maximal, $j_0\,\mathrm{rank}\,\mathcal L$, by Lemma~\ref{lem:valuation}(b). A
+theorem guaranteeing small colength would \emph{forbid} such congruences on the lattice it applies to.
+In the GRH proof this is the point: the operator must lose little so that the divisibility gained
+elsewhere is not paid back.
+
+\subsection*{3. Wrong operator}
+$U_\ell$ on weight-$0$ functions at level $\ell$ is not the scaled edge operator at an inert prime;
+there is no halfway lattice or depth scaling in the partition setting.
+
+\subsection*{What survives}
+\begin{itemize}
+\item \emph{The colength calculus.} Lemma~\ref{lem:calculus}(d) is exactly the additive bookkeeping of
+Atkin--Watson induction: if each $U_\ell$-step (or each step of a pair $U^{(0)},U^{(1)}$) is
+controlled up to colength $c_i$ modulo $\ell^n$, the composite is controlled up to $\sum c_i$. It can
+be used to state ``the congruence holds on a sublattice of index at most $\ell^c$'' cleanly, which is
+the form of partial or ``almost'' congruences.
+\item \emph{A non-congruence principle.} In settings where Theorem~\ref{thm:eldiv} applies (Hilbert or
+unitary forms, $\ell$ inert of large degree, large parallel weight), its conclusion limits how much
+divisibility Hecke operators can produce: at most a proportion of order $1/P$ of directions can be
+highly divisible. This has the shape of slope heuristics (Gouv\^ea's conjecture, the ghost conjecture),
+where a proportion of order $1/p$ of slopes sits away from the middle. That is an analogy, not a
+theorem: the settings and normalisations differ.
+\end{itemize}
+
+\section*{Sources}
+\begin{itemize}
+\item \url{https://github.com/gmailbob/verify-RH-Lean} (\texttt{paper/GRH-reading.pdf}, Sections 5
+and 9; \texttt{New/Reduction/Lattices/Colength}, \texttt{New/UpperBound/ElementaryDivisors})
+\item \url{https://github.com/lsernau/grh-lean}
+\item G.~N.~Watson, Ramanujans Vermutung \"uber Zerf\"allungsanzahlen, J.\ reine angew.\ Math.\ 179 (1938).
+\item A.~O.~L.~Atkin, Proof of a conjecture of Ramanujan, Glasgow Math.\ J.\ 8 (1967).
+\end{itemize}
+\end{document}

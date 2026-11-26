@@ -1,0 +1,236 @@
+\documentclass[11pt,a4paper]{amsart}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{xurl}
+\usepackage[colorlinks=true,linkcolor=blue!50!black,urlcolor=blue!50!black]{hyperref}
+\sloppy
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{fact}[theorem]{Fact}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\cO}{\mathcal{O}}
+\newcommand{\chiK}{\chi_K}
+\newcommand{\Gal}{\operatorname{Gal}}
+\newcommand{\Cl}{\mathbb{C}_\ell}
+
+\title[Jets of CM theta functions and the 1103 supercongruence]{Divisibility of jets of CM theta functions at non-split primes,\\
+and whether it bears on the 1103 supercongruence}
+\date{26 November 2026}
+
+\begin{document}
+\begin{abstract}
+This note extracts, as a standalone statement, the part of the Lean proof of GRH
+(\texttt{lsernau/grh-lean}, folder \texttt{New/Derivatives}; Section~6 of
+\emph{GRH-reading.pdf} in \texttt{gmailbob/verify-RH-Lean}) that bounds the $\ell$-adic valuation
+of Taylor coefficients of theta functions of a CM elliptic curve at primes $\ell$ that do not split
+in the CM field. It then checks whether these bounds bear on the congruence
+\[
+\sum_{n=0}^{p-1}(26390n+1103)\frac{(4n)!}{(n!)^4\,396^{4n}}\equiv 1103\,\chi_{-8}(p)\,p
+-\tfrac{5}{1089}\,p^3L(3-p,\chi_{-8})\pmod{p^4}.
+\]
+The conclusion (Section~\ref{sec:1103}) is that they do not, for three separate reasons. One
+structural ingredient, Frobenius exchanging the CM lines at inert primes, is shared; the 1103
+proof already uses it.
+\end{abstract}
+\maketitle
+
+\section{Setting}
+
+The source works under these hypotheses, which the Lean statements need.
+\begin{itemize}
+\item $d\equiv7\bmod 8$ is prime, $K=\Q(\sqrt{-d})$, $\chiK$ its quadratic character. In the GRH
+proof $d$ also satisfies a congruence modulo a large $q_0$; the results below use only
+$d\equiv7\bmod8$ and the splitting of the primes dividing the auxiliary modulus.
+\item A \emph{CM lattice} $C$ is a lattice $\Lambda\subset\C$ stable under $\cO_K$ with a point $t_0$ of
+order two and $\wp''(t_0)=2$. Its theta function $\theta$ is the translate by $t_0$ of the sigma
+function, twisted to a theta function, with $\theta(0)=1$. Put
+$\mathrm x=\wp(z+t_0)-\wp(t_0)=z^2+\cdots$, $\mathrm y=\tfrac12(\wp'(z+t_0)-a_1\mathrm x)$; then
+$\mathrm y^2+a_1\mathrm x\mathrm y=\mathrm x^3+\mathrm x$. Write $g=-\log\theta$.
+\item Fix $\iota\colon\C\to\Cl$, $\cO$ the integers of $\Cl$, $v$ the valuation with $v(\ell)=1$.
+A series is \emph{integral} if its coefficients lie in $\cO$.
+\end{itemize}
+
+\begin{definition}[Non-split primes]
+Let $\chiK(\ell)\ne1$. Put $(\pi_\ell,q_\ell,v(\pi_\ell))=(\ell,\ell^2,1)$ if $\ell$ is inert and
+$(\sqrt{-d},d,\tfrac12)$ if $\ell=d$;
+\[
+\rho_\ell=\frac{v(\pi_\ell)}{q_\ell-1},\qquad
+\gamma_\ell=\frac1{\ell-1}-\rho_\ell=v(\pi_\ell)\sum_{e\in I_\ell}\ell^{-e},
+\]
+with $I_\ell$ the odd $e\ge1$ for inert $\ell$ and all $e\ge1$ for $\ell=d$. For inert $\ell$:
+$\rho_\ell=1/(\ell^2-1)$ and $\gamma_\ell=1/\ell+1/\ell^3+\cdots=\ell/(\ell^2-1)$.
+\end{definition}
+
+\section{One curve}
+
+\begin{fact}[Formal group; after Lubin--Tate]\label{fact:formal}
+Let $d\equiv7\bmod8$ be prime and $\chiK(\ell)\ne1$.
+(a) $\cO[[\mathrm y]]$ contains $\mathrm x$ and is stable under $d/dz$.
+(b) The part $\mathcal U$ of $\mathrm y$ in degrees $\equiv1\bmod q_\ell-1$ has
+$\cO[[\mathcal U]]=\cO[[\mathrm y]]$.
+(c) For some $\varpi$ with $v(\varpi)=\rho_\ell$, $\mathcal Y=\mathcal U(\varpi z)/\varpi$ is integral
+and $\mathcal Y\equiv\sum_{j\ge0}z^{q_\ell^j}\pmod{\pi_\ell}$.
+\end{fact}
+
+\begin{corollary}[Katz's rate]\label{cor:katz}
+For $h\in\cO[[\mathrm y]]$, $h(\varpi z)$ is integral, so
+\[
+v\bigl(h^{(n)}(0)\bigr)\ \ge\ v(n!)-n\rho_\ell\ \ge\ \gamma_\ell n-O(\log n).
+\]
+This rate is optimal: some $h\in\cO[[\mathrm y]]$ has $v(h^{(n)}(0))\le\gamma_\ell n$ for all $n$
+(superadditivity and the formal parameter at $n=q_\ell^j$). Compare Katz, \emph{Divisibilities,
+congruences, and Cartier duality} (1981).
+\end{corollary}
+
+\begin{theorem}[The exponent on one curve]\label{thm:exponent}
+Let $\chiK(\ell)\ne1$ and $c_\varpi=\varpi^{\ell+1}/\ell$, so that $v(c_\varpi)<0$ but
+$v(c_\varpi\pi_\ell)=\frac1{\ell-1}$. There are $\varpi$ with $v(\varpi)=\rho_\ell$, integral
+$\mathcal W,\Xi$ with $\Xi(0)=0$, and $\lambda_{ej}\in\cO$, the $\lambda_{e0}$ units if $\ell$ is
+inert, with
+\[
+\theta(\varpi z)=\mathcal W(z)\exp\bigl(c_\varpi\Xi(z)\bigr),\qquad
+\Xi\equiv\sum_{e\in I^\circ_\ell}\ \sum_{j\ge0}\lambda_{ej}\,(z^{\ell^e}z)^{\ell^j}\pmod{\pi_\ell},
+\]
+where $I^\circ_\ell$ is the set of odd $e\ge1$ if $\ell$ is inert and of all $e\ge0$ if $\ell=d$.
+\end{theorem}
+
+\begin{proof}[Proof outline]
+\emph{Frobenius congruence.} Since $\pi_\ell$ is an isogeny of degree $q_\ell$,
+$\theta(\pi_\ell z)=\theta(z)^{q_\ell}(1+\pi_\ell H)$ with $H\in\cO[[\mathrm y]]$: the quotient is an
+even elliptic function with integral torsion values, a polynomial $R(\mathrm x)$ with
+$2\deg R<q_\ell$, and its coefficients are divisible by $\pi_\ell$ in degrees $<q_\ell$.
+\emph{Averaging.} The part $g^\flat$ of $g$ in degrees $\equiv\ell+1\bmod q_\ell-1$ has
+$\exp(g^\flat-g)\in\cO[[\mathrm y]]$, by averaging over the $(q_\ell-1)$-th roots of unity, realised
+as $\ell$-adic limits of elements of $\cO_K$.
+\emph{Functional equation.} The congruence for $g^\flat$ gives
+$\Xi_1\equiv\lambda\mathcal Y^{\ell+1}$ (inert) or $\lambda(\mathcal Y^2-z^2/2)$ ($\ell=d$).
+\emph{Solution.} By Fact~\ref{fact:formal}(c),
+$\mathcal Y^\ell\mathcal Y\equiv\sum_{e\text{ odd}}\sum_j(z^{\ell^e}z)^{\ell^j}$. A three-term recursion
+for $h_n=[z^{\ell-1}]\mathrm x^n$ leads from $h_1$ to $h_{(\ell-1)/2}=1$, so $\lambda$ is a unit.
+\end{proof}
+
+\section{Many variables: the count}
+
+\begin{lemma}[Frobenius on the places of a CM field]\label{lem:partner}
+Let $E\supset K$ be a CM field abelian over $\Q$ with $\Gal(E/K)\cong(\Z/q_1)^\times$ identified
+with a CM type $\Phi$, and $\ell\nmid q_1$ non-split in $K$. For $e$ as in
+Theorem~\ref{thm:exponent} and $\tau\in\Phi$ let $\tau'=-\ell^e\tau$ be its \emph{partner}. Then
+\[
+\tau(w)^{\ell^e}\equiv\overline{\tau'(w)}\pmod{\pi_\ell}\qquad(w\in\cO_E).
+\]
+\end{lemma}
+For inert $\ell$ and odd $e$ this is $(\sqrt{-d})^{\ell^e}\equiv-\sqrt{-d}$ together with the action
+on roots of unity: an odd Frobenius power acts on $K$ as complex conjugation (supersingular
+reduction).
+
+Variables $z_{\tau,i}$ ($\tau\in\Phi$) carry the \emph{couplings}
+$\Gamma_e=\sum_{\tau,i}z_{\tau,i}^{\ell^e}z_{-\ell^e\tau,i}$. A series $F$ has the \emph{normal form}
+at $\ell$ if $F(\varpi z)=\mathcal W\exp(c_\varpi\Xi)$ with $\mathcal W$ integral and
+$\Xi=\sum_{e,j}\lambda_{ej}\Gamma_e^{\ell^j}$.
+
+\begin{proposition}[Products of theta functions]
+For every resolution of the identity $\sum_jc_j(u_j^\dagger z)u_j=z$ of $E^n$ by vectors integral
+above $\ell$, and every integral series $H$ in the $\mathrm y(u_j^\dagger z)$,
+$\prod_j\theta(u_j^\dagger z)^{c_j}\cdot H$ has the normal form.
+\end{proposition}
+
+For a diagram $\mathfrak d$ (columns of height $h$ at each $\tau$, $B$ boxes in all) and integral
+$\xi$, let $P_\xi$ be the product of minors along the columns. With $\mathsf a_\tau$ the number of
+height-one columns at $\tau$, $\mathsf a'_\tau$ the others and $\mathsf l_\tau$ their boxes, the
+\emph{predicted divisibility} is
+\[
+D_\ell(\mathfrak d)=v(\pi_\ell)\sum_{e\in I_\ell}\sum_\tau\Bigl(\bigl(\tfrac{\mathsf a_\tau}{\ell^e}
+-\mathsf a_{\tau'}-\mathsf a'_{\tau'}\bigr)_+ +\bigl(\tfrac{\mathsf l_\tau}{\ell^e}-\mathsf l_{\tau'}\bigr)_+
+-\tfrac{\mathsf a'_\tau}{\ell^e}\Bigr)-[\ell=d]\cdot(\text{correction}),\qquad\tau'=-\ell^e\tau .
+\]
+
+\begin{theorem}[The count]\label{thm:count}
+If $F$ has the normal form at $\ell$ with $v(\varpi)=\rho_\ell$, then
+\[
+v\bigl(\mathrm{jet}_{P_\xi}F\bigr)\ \ge\ D_\ell(\mathfrak d)-f n'^3\bigl(1+\log_\ell\max(B,1)\bigr).
+\]
+\end{theorem}
+\begin{proof}[Proof outline]
+(1) Choose new directions, by elimination, in which the couplings are divisible by $\pi_\ell$; this
+costs determinants whose valuations add up to the deduction terms. (2) Substitute; the series is
+integral in degrees $\le B$. (3) Chain rule. (4) Legendre: an integral series of degree $B$ in at
+most $fn'^3$ variables has jets of valuation $\ge B/(\ell-1)$ minus $1+\log_\ell B$ per variable, and
+$\frac1{\ell-1}-\rho_\ell=\gamma_\ell$.
+\end{proof}
+
+For a diagram of rows of lengths $\kappa$ and $\ell\ne d$, $D_\ell$ equals the local prime sum
+$S_\ell=\sum_\tau v(\pi_\ell)\sum_{e\in I_\ell}(\kappa(\tau)/\ell^e-\kappa(-\ell^e\tau))_+$, and
+$\sum_\ell2\log\ell\cdot s_\ell$ reproduces $\sum_\nu\Lambda(\nu)(1-\chiK(\nu))(y/\nu-\kappa(-\nu\tau))_+$.
+A \emph{sharpness} theorem shows that suitable Taylor coefficients, normalised by factorials and a
+number with bounded conjugates, have valuation at most $S_\ell$.
+
+\section{Bearing on the 1103 supercongruence}\label{sec:1103}
+
+Setting of the 1103 congruence: $C_n=(4n)!/(n!)^4$, $z=396^{-4}$, CM by $\Z[\sqrt{-58}]$, so
+$K=\Q(\sqrt{-58})$, class number $2$; the curve is supersingular exactly at primes inert in $K$,
+where the truncated period $\sum_{n<p}C_nz^n$ vanishes modulo $p$. The proof there uses the full
+$3\times3$ Frobenius matrix of the symmetric-square equation, so it covers supersingular primes
+without dividing by the truncated period.
+
+\subsection*{1. Different variable}
+The bounds above concern Taylor coefficients in the \emph{elliptic} variable $z$ on the curve (the
+formal-group parameter), i.e.\ jets of theta functions at the origin. Ramanujan-type series involve
+the \emph{modular} variable: hypergeometric truncations in $t$ and the Maass--Shimura derivative at
+the CM point (the $\delta_{\mathrm{CM}}$ of the 1103 paper). The two are linked in principle by
+Katz's $p$-adic theory of Maass--Shimura derivatives via Serre--Tate coordinates, but that link is
+for ordinary primes, and nothing in the GRH proof builds it.
+
+\subsection*{2. Wrong range}
+The bounds are asymptotic in the degree $n$ at a fixed prime. For inert $p$,
+$\rho_p=1/(p^2-1)$ and Corollary~\ref{cor:katz} gives
+\[
+v\bigl(h^{(n)}(0)\bigr)\ \ge\ v(n!)-\frac{n}{p^2-1}.
+\]
+For $n\le p-1$ we have $v(n!)=0$, so the bound is negative and says nothing. A lower bound of $4$
+needs $n$ of order $4p$ at least. A supercongruence modulo $p^4$ with the sum truncated at $p-1$
+lives entirely in the range where these bounds are empty. Theorem~\ref{thm:count} has the same
+feature: its error term $fn'^3(1+\log_\ell B)$ is harmless only because the GRH proof takes $B$
+astronomically larger than $\ell$.
+
+\subsection*{3. Hypotheses do not match}
+The Lean statements assume $K=\Q(\sqrt{-d})$ with $d\equiv7\bmod8$ \emph{prime} (so that $2$ splits
+and the model $\mathrm y^2+a_1\mathrm x\mathrm y=\mathrm x^3+\mathrm x$ with a $2$-torsion point
+exists) and CM by the maximal order. $\Q(\sqrt{-58})$ has $2$ ramified and $-58$ is not of that
+form. The literature (Lubin--Tate, Katz) covers more, but then one is using the literature, not the
+proof.
+
+\subsection*{What is shared}
+Lemma~\ref{lem:partner} and the Frobenius congruence express that at an inert prime Frobenius acts on
+the CM field by complex conjugation and exchanges the two CM eigenlines. The 1103 paper uses exactly
+this: ``when $p$ is inert in $K$, Frobenius interchanges the two pure eigenlines but preserves the
+mixed one''. So the shared idea is already in the 1103 argument, in the form it needs.
+
+\subsection*{Where the material could matter}
+Questions about \emph{high-order} $p$-adic behaviour at a fixed supersingular prime: for example
+the $p$-adic valuation of the $n$-th Taylor coefficient of a CM period or theta function as
+$n\to\infty$, or congruences for truncations at $p^k-1$ with $k$ large (Dwork-type congruences
+along $n\mapsto pn$). There Katz's rate $\gamma_p=p/(p^2-1)$ and its sharpness are the right
+benchmark. This is a direction, not a result.
+
+\section*{Sources}
+\begin{itemize}
+\item \url{https://github.com/gmailbob/verify-RH-Lean} (\texttt{paper/GRH-reading.pdf}, Section~6)
+\item \url{https://github.com/lsernau/grh-lean} (\texttt{grh/src/New/Derivatives},
+\texttt{grh/src/Lib/CM})
+\item \url{https://github.com/ramanujamath/zhao-1103-supercongruence}
+\item N.~Katz, Divisibilities, congruences, and Cartier duality, J.\ Fac.\ Sci.\ Univ.\ Tokyo 28 (1981).
+\end{itemize}
+\end{document}

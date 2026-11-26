@@ -21,6 +21,18 @@ explains, in ordinary mathematics, the Lean 4 proof published in
 - Results from the literature are **only stated**, with the sources the Lean code names. They are
   collected as numbered Facts in one section.
 
+## Notes on possible applications
+
+These notes test whether pieces of the proof carry over to Ramanujan-style questions. Both
+conclusions are negative, with reasons.
+
+- [`notes/theta-jets-note.pdf`](notes/theta-jets-note.pdf): divisibility of jets of CM theta
+  functions at non-split primes (Katz's rate, the count, sharpness), and why it does not bear on
+  the 1103 supercongruence modulo p⁴.
+- [`notes/colength-note.pdf`](notes/colength-note.pdf): the colength calculus and the
+  elementary-divisor theorem for a scaled Hecke operator, tested against the Ramanujan–Watson–Atkin
+  partition congruences.
+
 ## Status: please read
 
 This summary is an exposition, not a verification.
