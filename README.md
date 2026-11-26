@@ -23,8 +23,8 @@ explains, in ordinary mathematics, the Lean 4 proof published in
 
 ## Notes on possible applications
 
-These notes test whether pieces of the proof carry over to Ramanujan-style questions. Both
-conclusions are negative, with reasons.
+The first two notes test whether pieces of the proof carry over to Ramanujan-style questions; both
+conclusions are negative, with reasons. The third collects exact formulas.
 
 - [`notes/theta-jets-note.pdf`](notes/theta-jets-note.pdf): divisibility of jets of CM theta
   functions at non-split primes (Katz's rate, the count, sharpness), and why it does not bear on
@@ -32,6 +32,10 @@ conclusions are negative, with reasons.
 - [`notes/colength-note.pdf`](notes/colength-note.pdf): the colength calculus and the
   elementary-divisor theorem for a scaled Hecke operator, tested against the Ramanujan–Watson–Atkin
   partition congruences.
+- [`notes/exact-formulas.pdf`](notes/exact-formulas.pdf): ten exact formulas from the proof, each
+  stated so it can be read on its own and given a complete proof (the inert-prime Euler product, the
+  Laplace transform of the remainder, Legendre minus Lubin–Tate, the local identity linking theta-jet
+  divisibility to the prime sum, Behrend's sphere identity, and others).
 
 ## Status: please read
 

@@ -1,0 +1,376 @@
+\documentclass[11pt,a4paper]{amsart}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{enumitem,xcolor,xurl}
+\usepackage[colorlinks=true,linkcolor=blue!50!black,urlcolor=blue!50!black]{hyperref}
+\sloppy
+
+\newtheorem{theorem}{Formula}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem*{lemma}{Lemma}
+\theoremstyle{remark}
+\newtheorem*{where}{Where it appears}
+\newtheorem*{remark}{Remark}
+
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\chiK}{\chi_K}
+\newcommand{\abs}[1]{\lvert #1\rvert}
+\newcommand{\norm}[1]{\lVert #1\rVert}
+\newcommand{\Res}{\operatorname{Res}}
+\newcommand{\ord}{\operatorname{ord}}
+
+\title{Ten exact formulas from the Lean proof of GRH,\\ with proofs}
+\date{27 November 2026}
+
+\begin{document}
+\begin{abstract}
+These identities are taken from the reading of the Lean proof of GRH for Dirichlet $L$-functions
+(\texttt{gmailbob/verify-RH-Lean}, \texttt{paper/GRH-reading.pdf}). Each is stated so that it can
+be read on its own, and each has a complete proof written for this note. Several are classical, and
+we say so; the point is how they fit together. The identities with a finite or combinatorial
+content (Formulas~\ref{f:local}, \ref{f:legendre}, \ref{f:parity}, \ref{f:split}, \ref{f:behrend})
+were also checked by exact computation.
+\end{abstract}
+\maketitle
+
+\noindent\textbf{Notation.} $d\equiv3\bmod4$ is a prime, $K=\Q(\sqrt{-d})$, and
+$\chiK(n)=\bigl(\frac{-d}{n}\bigr)$ is its quadratic character: for a prime $p\ne d$,
+$\chiK(p)=1$ if $p$ splits in $K$ and $-1$ if $p$ is inert. $\Lambda$ is the von Mangoldt function,
+$v_\ell$ the $\ell$-adic valuation, and $s_\ell(n)$ the sum of the base-$\ell$ digits of $n$.
+
+%=====================================================================
+\section{An Euler product over the inert primes}
+
+\begin{theorem}\label{f:euler}
+For $\Re s>1$,
+\[
+\sum_{n\ge1}\frac{\Lambda(n)\bigl(1-\chiK(n)\bigr)}{n^s}
+=-\frac{d}{ds}\log\frac{\zeta(s)}{L(s,\chiK)},
+\qquad
+\frac{\zeta(s)}{L(s,\chiK)}=\frac1{1-d^{-s}}\prod_{p\text{ inert}}\frac{1+p^{-s}}{1-p^{-s}} .
+\]
+\end{theorem}
+
+\begin{where}
+The weight $\Lambda_K(n)=\Lambda(n)(1-\chiK(n))$ is the arithmetic function of the whole proof. It
+lives on the primes that do \emph{not} split in $K$.
+\end{where}
+
+\begin{proof}
+From $-\zeta'/\zeta(s)=\sum\Lambda(n)n^{-s}$ and $-L'/L(s,\chiK)=\sum\Lambda(n)\chiK(n)n^{-s}$,
+the left side is $-\zeta'/\zeta+L'/L=-(\log\zeta/L)'$. In the Euler product of $\zeta/L$, a split
+$p$ contributes $(1-p^{-s})^{-1}/(1-p^{-s})^{-1}=1$, an inert $p$ contributes
+$(1-p^{-s})^{-1}/(1+p^{-s})^{-1}$, and $p=d$ contributes $(1-d^{-s})^{-1}$, since $\chiK(d)=0$.
+\end{proof}
+
+%=====================================================================
+\section{Restricting to a residue class}
+
+For $q\ge1$ put $\lambda_q(n)=\Lambda_K(n)$ if $n\equiv1\bmod q$ and $0$ otherwise. Let
+$L^*(s,\psi)=L(s,\psi)$ for non-principal $\psi$ and $(s-1)L(s,\psi)$ for principal $\psi$, and
+\[
+G_q(s)=\frac1{\varphi(q)}\Bigl(\sum_{\psi\bmod q}\Bigl(\frac{L^{*\prime}}{L^*}(s,\psi\chiK)
+-\frac{L^{*\prime}}{L^*}(s,\psi)\Bigr)-1\Bigr).
+\]
+
+\begin{theorem}\label{f:class}
+If $d\nmid q$, then for $\Re s>1$
+\[
+\sum_{n\ge1}\frac{\lambda_q(n)}{n^s}=\frac{s}{\varphi(q)\,(s-1)}+G_q(s).
+\]
+\end{theorem}
+
+\begin{proof}
+By orthogonality, $[n\equiv1\bmod q]=\varphi(q)^{-1}\sum_\psi\psi(n)$ for $(n,q)=1$. Hence the left
+side is $\varphi(q)^{-1}\sum_\psi\bigl(L'/L(s,\psi\chiK)-L'/L(s,\psi)\bigr)$. No $\psi\chiK$ is
+principal, because $\chiK$ has conductor $d\nmid q$. For the principal $\psi_0$,
+$L^{*\prime}/L^*(s,\psi_0)=L'/L(s,\psi_0)+\frac1{s-1}$. So the left side is
+$G_q(s)+\varphi(q)^{-1}\bigl(1+\frac1{s-1}\bigr)=G_q(s)+\frac{s}{\varphi(q)(s-1)}$.
+\end{proof}
+
+%=====================================================================
+\section{The Laplace transform of the remainder}
+
+Put $c_q=\Re G_q(1)$ and, for $x>0$,
+\[
+R_q(x)=\sum_{n\le x}\lambda_q(n)\Bigl(\frac1n-\frac1x\Bigr)-\frac{\log x}{\varphi(q)}-c_q .
+\]
+
+\begin{theorem}\label{f:laplace}
+If $d\nmid q$, then for $\Re s>2$
+\[
+\int_0^\infty R_q(e^v)\,e^{(1-s)v}\,dv=\frac{G_q(s)/s-c_q}{s-1}.
+\]
+Consequently the transform continues meromorphically to $\C$. At $\rho\ne1$ with $\Re\rho>0$ it has
+at most a simple pole, with residue
+\[
+\frac{1}{\varphi(q)\,\rho(1-\rho)}\sum_{\psi\bmod q}\Bigl(\ord_\rho L^*(\cdot,\psi)
+-\ord_\rho L^*(\cdot,\psi\chiK)\Bigr).
+\]
+\end{theorem}
+
+\begin{where}
+This is the bridge from the one-sided bound $R_q(x)\le x^{\beta-1}$ to zeros of $L$-functions, via
+Landau's theorem on Laplace transforms of non-negative functions.
+\end{where}
+
+\begin{proof}
+Write $D(s)=\sum\lambda_q(n)n^{-s}$. The sum in $R_q(x)$ is $S_0(x)-S_1(x)$, with
+$S_0(x)=\sum_{n\le x}\lambda_q(n)/n$ and $S_1(x)=x^{-1}\sum_{n\le x}\lambda_q(n)$. Exchanging sum
+and integral,
+\begin{align*}
+\int_0^\infty S_0(e^v)e^{(1-s)v}dv&=\sum_n\frac{\lambda_q(n)}{n}\int_{\log n}^\infty e^{(1-s)v}dv
+=\frac{D(s)}{s-1},\\
+\int_0^\infty S_1(e^v)e^{(1-s)v}dv&=\sum_n\lambda_q(n)\int_{\log n}^\infty e^{-sv}dv=\frac{D(s)}{s}.
+\end{align*}
+Also $\int_0^\infty v\,e^{(1-s)v}dv=(s-1)^{-2}$ and $\int_0^\infty e^{(1-s)v}dv=(s-1)^{-1}$. So the
+transform is
+\[
+\frac{D(s)}{s(s-1)}-\frac{1}{\varphi(q)(s-1)^2}-\frac{c_q}{s-1}.
+\]
+Insert Formula~\ref{f:class}: $D(s)/(s(s-1))=\frac{1}{\varphi(q)(s-1)^2}+\frac{G_q(s)}{s(s-1)}$. The
+double pole cancels, leaving $(G_q(s)/s-c_q)/(s-1)$.
+
+For the residues: a logarithmic derivative $F'/F$ has a simple pole at $\rho$ with residue
+$\ord_\rho F$. So $G_q$ has residue $\varphi(q)^{-1}\sum_\psi(\ord_\rho L^*(\cdot,\psi\chiK)
+-\ord_\rho L^*(\cdot,\psi))$ at $\rho$, and dividing by $s(s-1)$ at $s=\rho$ gives the formula; the
+sign flips because $\rho(\rho-1)=-\rho(1-\rho)$.
+\end{proof}
+
+\begin{remark}
+The twisted terms enter the residue with a minus sign. That is why the proof chooses $d$
+\emph{after} the zero $\rho$: for a suitable $d$, no $L(s,\psi\chiK)$ vanishes near $\rho$, so the
+residues on the real axis are $\ge0$ and Landau's theorem applies.
+\end{remark}
+
+%=====================================================================
+\section{Legendre minus Lubin--Tate}
+
+For a prime $\ell$ with $\chiK(\ell)\ne1$ let $\pi_\ell$ be the prime of $K$ above $\ell$ and
+$q_\ell$ its norm: $(\pi_\ell,q_\ell,v_\ell(\pi_\ell))=(\ell,\ell^2,1)$ for inert $\ell$ and
+$(\sqrt{-d},d,\frac12)$ for $\ell=d$. Put
+\[
+\rho_\ell=\frac{v_\ell(\pi_\ell)}{q_\ell-1},\qquad\gamma_\ell=\frac1{\ell-1}-\rho_\ell,
+\]
+and $\gamma_\ell=0$ for split $\ell$. Here $1/(\ell-1)$ is Legendre's rate for $v_\ell(n!)$, and
+$\rho_\ell$ is the valuation of the scaling that makes the formal group of the CM curve integral.
+
+\begin{theorem}[The exact deficit]\label{f:legendre}
+For every $n\ge0$,
+\[
+v_\ell(n!)-n\rho_\ell=\gamma_\ell\,n-\frac{s_\ell(n)}{\ell-1}.
+\]
+For inert $\ell$, $\gamma_\ell=\ell/(\ell^2-1)=\ell^{-1}+\ell^{-3}+\ell^{-5}+\cdots$.
+\end{theorem}
+
+\begin{where}
+For a power series $h$ that becomes integral after $z\mapsto\varpi z$ with $v(\varpi)=\rho_\ell$,
+the $n$-th derivative at $0$ has valuation at least $v(n!)-n\rho_\ell$. This is Katz's divisibility
+rate for CM theta functions at supersingular primes. The formula shows that the loss below the rate
+$\gamma_\ell n$ is \emph{exactly} $s_\ell(n)/(\ell-1)$, which is at most $1+\log_\ell n$.
+\end{where}
+
+\begin{proof}
+Legendre's formula $v_\ell(n!)=\sum_{i\ge1}\lfloor n/\ell^i\rfloor=(n-s_\ell(n))/(\ell-1)$, and
+$\frac{n}{\ell-1}-n\rho_\ell=\gamma_\ell n$. For inert $\ell$,
+$\frac1{\ell-1}-\frac1{\ell^2-1}=\frac{\ell}{\ell^2-1}$.
+\end{proof}
+
+\begin{theorem}[Local identity]\label{f:local}
+For every prime $\ell$,
+\[
+2\gamma_\ell\log\ell=\sum_{e\ge1}\frac{\Lambda(\ell^e)\bigl(1-\chiK(\ell^e)\bigr)}{\ell^e}.
+\]
+\end{theorem}
+
+\begin{where}
+Summed over $\ell$ with weights, this identifies the divisibility that the jets of CM theta functions
+are guaranteed with the prime sum $\sum\Lambda_K(n)/n$ that appears in $R_q$. The factor $2$ appears
+because sizes are squared norms.
+\end{where}
+
+\begin{proof}
+If $\ell$ splits, both sides vanish. If $\ell$ is inert, $\chiK(\ell^e)=(-1)^e$, so the right side is
+$2\log\ell\sum_{e\text{ odd}}\ell^{-e}=2\log\ell\cdot\frac{\ell}{\ell^2-1}=2\gamma_\ell\log\ell$. If
+$\ell=d$, $\chiK(d^e)=0$, so the right side is $\log d\sum_{e\ge1}d^{-e}=\frac{\log d}{d-1}$, while
+$\gamma_d=\frac1{d-1}-\frac{1/2}{d-1}=\frac1{2(d-1)}$.
+\end{proof}
+
+%=====================================================================
+\section{Dwork's exponent}
+
+\begin{theorem}\label{f:dwork}
+Let $c$ lie in an extension of $\Q_\ell$ with $v_\ell(c)=\frac1{\ell-1}$. Then
+\[
+v_\ell\Bigl(\frac{c^n}{n!}\Bigr)=\frac{s_\ell(n)}{\ell-1}\ \ge0 ,
+\]
+so $\exp(cG)$ has integral coefficients for every integral power series $G$ with $G(0)=0$. In the
+proof $c=c_\varpi\pi_\ell$ with $c_\varpi=\varpi^{\ell+1}/\ell$ and $v(\varpi)=\rho_\ell$; indeed
+$v(c_\varpi\pi_\ell)=\frac1{\ell-1}$ in both the inert case and the case $\ell=d$.
+\end{theorem}
+
+\begin{proof}
+$v(c^n/n!)=\frac{n}{\ell-1}-\frac{n-s_\ell(n)}{\ell-1}$ by Legendre. Each $G^n/n!\cdot c^n$ is then
+integral, and only finitely many contribute to each degree. For the valuation: inert $\ell$ gives
+$\frac{\ell+1}{\ell^2-1}-1+1=\frac1{\ell-1}$; $\ell=d$ gives
+$\frac{d+1}{2(d-1)}-1+\frac12=\frac1{d-1}$.
+\end{proof}
+
+\begin{remark}
+This is why the theta function factors as $\theta(\varpi z)=\mathcal W(z)\exp(c_\varpi\Xi(z))$ with
+$\mathcal W,\Xi$ integral: $c_\varpi$ itself is not integral, but it becomes harmless once $\Xi$ is
+divisible by $\pi_\ell$.
+\end{remark}
+
+%=====================================================================
+\section{The parity pairing}
+
+\begin{theorem}\label{f:parity}
+For indeterminates $x_0,x_1,x_2,\dots$,
+\[
+\Bigl(\sum_{i\text{ odd}}x_i\Bigr)\Bigl(\sum_{i\text{ even}}x_i\Bigr)
+=\sum_{e\ge1\text{ odd}}\ \sum_{j\ge0}x_j\,x_{j+e}.
+\]
+With $x_i=z^{\ell^i}$ and $\mathcal Y=\sum_{j\ge0}z^{\ell^{2j}}$ this reads, modulo $\ell$,
+\[
+\mathcal Y^{\ell}\cdot\mathcal Y\equiv\sum_{e\ge1\text{ odd}}\ \sum_{j\ge0}\bigl(z^{\ell^e}\cdot z\bigr)^{\ell^j}
+\pmod\ell .
+\]
+\end{theorem}
+
+\begin{where}
+For inert $\ell$ the formal parameter of the CM curve satisfies $\mathcal Y\equiv\sum_jz^{\ell^{2j}}$
+modulo $\ell$ (Lubin--Tate, $q_\ell=\ell^2$). The formula shows that $\log\theta$ is congruent to a
+sum of \emph{couplings} $z^{\ell^e}z$ with $e$ odd: the $\ell^e$-th power at one variable paired with
+the first power at another. In many variables this pairs each place $\tau$ of a CM field with its
+partner $-\ell^e\tau$.
+\end{where}
+
+\begin{proof}
+Each product $x_ix_{i'}$ with $i$ odd and $i'$ even corresponds to the unordered pair $\{i,i'\}$ of
+indices of opposite parity. Such a pair is $\{j,j+e\}$ for exactly one $j\ge0$ (the smaller index)
+and one odd $e\ge1$ (the difference). For the second form, $\mathcal Y^\ell\equiv\sum_jz^{\ell^{2j+1}}$
+modulo $\ell$, because the $\ell$-th power map is additive modulo $\ell$; and
+$x_jx_{j+e}=z^{\ell^j+\ell^{j+e}}=(z\cdot z^{\ell^e})^{\ell^j}$.
+\end{proof}
+
+%=====================================================================
+\section{Which small primes split}
+
+\begin{theorem}\label{f:split}
+Let $d\equiv3\bmod4$ be prime and let $p$ be a prime dividing $(d+1)/4$. Then
+$\chiK(p)=1$: $p$ splits in $\Q(\sqrt{-d})$.
+\end{theorem}
+
+\begin{where}
+The proof takes $q_0$ divisible by $18480=16\cdot3\cdot5\cdot7\cdot11$ and $d\equiv q_0/2-1\bmod q_0$.
+Then every prime dividing the auxiliary modulus divides $(d+1)/4$, so it splits; the primes that do
+not split are all at least $13$; and $d\equiv7\bmod8$.
+\end{where}
+
+\begin{proof}
+Since $4p\mid d+1$, $d\equiv-1\bmod4p$. For odd $p$, quadratic reciprocity and $d\equiv3\bmod4$ give
+$\chiK(p)=\bigl(\frac{-d}{p}\bigr)=\bigl(\frac{p}{d}\bigr)$. The Jacobi symbol
+$\bigl(\frac{p}{m}\bigr)$, for odd $m>0$, depends only on $m\bmod 4p$. So
+\[
+\Bigl(\frac{p}{d}\Bigr)=\Bigl(\frac{p}{4p-1}\Bigr)=\Bigl(\frac{4}{4p-1}\Bigr)\Bigl(\frac{p}{4p-1}\Bigr)
+=\Bigl(\frac{4p}{4p-1}\Bigr)=\Bigl(\frac{1}{4p-1}\Bigr)=1 .
+\]
+For $p=2$: $8\mid d+1$, so $-d\equiv1\bmod8$ and $2$ splits.
+\end{proof}
+
+%=====================================================================
+\section{Behrend's sphere identity}
+
+\begin{theorem}\label{f:behrend}
+For vectors $u,w\in\mathbb R^n$ and reals $\alpha,\alpha'$,
+\[
+\alpha\alpha'\,\abs{u-w}^2+\abs{\alpha u+\alpha'w}^2=(\alpha+\alpha')\bigl(\alpha\abs u^2+\alpha'\abs w^2\bigr).
+\]
+Hence, if $\alpha,\alpha'>0$, $\abs u=\abs v=\abs w$ and $(\alpha+\alpha')v=\alpha u+\alpha'w$, then
+$u=v=w$.
+\end{theorem}
+
+\begin{where}
+To pick the sparse set of ``$b$-places'', the proof takes digit vectors on one sphere
+$\sum v_i^2=C$ in a box, as in Behrend's construction of sets without three-term progressions. The
+identity rules out every weighted relation $(\alpha+\alpha')e_2=\alpha e_1+\alpha'e_3$ at once, not
+only $\alpha=\alpha'$.
+\end{where}
+
+\begin{proof}
+Expand: the left side is
+$\alpha\alpha'(\abs u^2-2u\cdot w+\abs w^2)+\alpha^2\abs u^2+2\alpha\alpha'u\cdot w+\alpha'^2\abs w^2$,
+which is the right side. On the sphere the right side is $(\alpha+\alpha')^2C$, and
+$\abs{\alpha u+\alpha'w}^2=(\alpha+\alpha')^2\abs v^2=(\alpha+\alpha')^2C$. So $\alpha\alpha'\abs{u-w}^2=0$,
+$u=w$, and then $v=u$.
+\end{proof}
+
+%=====================================================================
+\section{The remainder dictionary}
+
+This formula explains how a residue class modulo $q_0$ is encoded by weights at the places of a
+cyclotomic field.
+
+\begin{lemma}[Partial summation]
+For $0<z\le a$,
+\[
+\sum_{\nu\le a}\lambda_q(\nu)\Bigl(\frac a\nu-\frac az\Bigr)_+=a\Bigl(R_q(z)+\frac{\log z}{\varphi(q)}+c_q\Bigr),
+\qquad u_+=\max(u,0).
+\]
+\end{lemma}
+\begin{proof}
+The term is non-zero only for $\nu<z$, and $a\sum_{\nu\le z}\lambda_q(\nu)(1/\nu-1/z)$ is $a$ times
+the sum in the definition of $R_q(z)$.
+\end{proof}
+
+Let $\Phi=(\Z/q_1)^\times$ with $q_0\mid q_1$, let $\Phi_a$ be the classes $\equiv1\bmod q_0$, and let
+$\Phi_b$ be any set of classes $\equiv-1\bmod q_0$. Give $\tau\in\Phi$ the weight $\kappa(\tau)=a/x$ if
+$\tau\in\Phi_b$ and $a/x_1$ otherwise, where $x<x_1\le a$. Suppose every prime dividing $q_1$
+splits in $K$, so $\Lambda_K(\nu)=0$ unless $(\nu,q_1)=1$.
+
+\begin{theorem}\label{f:dictionary}
+With $s_{\mathrm{fin}}(a,\tau)=\sum_{\nu\le a}\Lambda_K(\nu)\bigl(a/\nu-\kappa(-\nu\tau)\bigr)_+$,
+\[
+\sum_{\tau\in\Phi_a}s_{\mathrm{fin}}(a,\tau)
+=a\Bigl(\#\Phi_a\bigl(R_1(x_1)+\log x_1+c_1\bigr)
++\#\Phi_b\Bigl(R_{q_0}(x)-R_{q_0}(x_1)+\frac{\log(x/x_1)}{\varphi(q_0)}\Bigr)\Bigr).
+\]
+The constant $c_{q_0}$ has cancelled.
+\end{theorem}
+
+\begin{proof}
+Fix $\nu$ prime to $q_1$. As $\tau$ runs over $\Phi_a$, $-\nu\tau$ runs once over the classes
+$\equiv-\nu\bmod q_0$. These are $b$-places, which have class $-1$, only if $\nu\equiv1\bmod q_0$, and
+then exactly $\#\Phi_b$ of them are. So
+\[
+\sum_{\tau\in\Phi_a}\Bigl(\frac a\nu-\kappa(-\nu\tau)\Bigr)_+
+=\#\Phi_a\Bigl(\frac a\nu-\frac a{x_1}\Bigr)_++[\nu\equiv1\ (q_0)]\,\#\Phi_b
+\Bigl[\Bigl(\frac a\nu-\frac ax\Bigr)_+-\Bigl(\frac a\nu-\frac a{x_1}\Bigr)_+\Bigr].
+\]
+Multiply by $\Lambda_K(\nu)$, sum over $\nu\le a$, and apply the lemma with $q=1$, $z=x_1$ and with
+$q=q_0$, $z=x$ and $z=x_1$.
+\end{proof}
+
+\begin{remark}
+Subtracting the explicit main term $a\,\#\Phi_a(\log x_1+c_1)+a\,\#\Phi_b\log(x/x_1)/\varphi(q_0)$
+leaves exactly
+\[
+a\Bigl(\#\Phi_b\bigl(R_{q_0}(x)-R_{q_0}(x_1)\bigr)+\#\Phi_a\,R_1(x_1)\Bigr).
+\]
+This is the quantity whose upper bound, $\lesssim f a\log^5 b/m$ with $m\approx\sqrt x$ theta lifts,
+yields $R_{q_0}(x)\le x^{-1/2+\varepsilon}$. Only $\nu\equiv1\bmod q_0$ moves an $a$-place to a
+$b$-place, so the Dirichlet characters modulo $q_0$ enter through the weights alone.
+\end{remark}
+
+\section*{Sources}
+\begin{itemize}
+\item \url{https://github.com/gmailbob/verify-RH-Lean}, \texttt{paper/GRH-reading.pdf}: Part 1
+(the analytic criterion, the data, prime sums) and the section on derivatives of theta functions.
+\item \url{https://github.com/lsernau/grh-lean} (the Lean code).
+\item F.~A.~Behrend, On sets of integers which contain no three terms in arithmetical progression (1946).
+\item N.~Katz, Divisibilities, congruences, and Cartier duality (1981).
+\end{itemize}
+\end{document}
