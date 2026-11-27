@@ -1,0 +1,238 @@
+\documentclass[11pt,a4paper]{amsart}
+\usepackage[margin=2.6cm]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools,enumitem,xurl,xcolor}
+\usepackage[colorlinks=true,linkcolor=blue!50!black,citecolor=blue!50!black,urlcolor=blue!50!black]{hyperref}
+\sloppy
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{fact}[theorem]{Fact}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+\newcommand{\abs}[1]{\lvert #1\rvert}
+\newcommand{\ord}{\operatorname{ord}}
+\newcommand{\Res}{\operatorname{Res}}
+
+\title{A one-sided prime-sum criterion through non-split primes}
+\author{Sumit Kumar Jha}
+\date{Note of 27 November 2026}
+
+\begin{document}
+\begin{abstract}
+Take the primes in the class $1\bmod q$ and weight them by $1-\chi_d(p)$, where $\chi_d=(\cdot/d)$.
+For $d\equiv3\bmod4$ this keeps only the primes that do not split in $\mathbb Q(\sqrt{-d})$. We
+show the following. Suppose the smoothed remainder of this weighted sum is bounded \emph{above} by
+$x^{\beta-1}$, for every prime $d$ in a fixed class. Then no Dirichlet $L$-function modulo $q$ has
+a zero with real part $>\beta$. Conversely, GRH implies the bound for every $\beta>1/2$. The
+proof combines Landau's theorem on Laplace transforms of positive functions with a choice of $d$
+made after the zero, by a zero-density estimate for quadratic twists. The note is extracted from
+Section~2 of the reading of the Lean development \texttt{lsernau/grh-lean}. We audit it, give
+complete proofs except for the zero-density input, and check the identities numerically.
+\end{abstract}
+\maketitle
+
+\section{Statement}
+
+Let $q\ge1$, let $d$ be an odd prime not dividing $q$, $\chi_d=(\cdot/d)$, and $\Lambda$ the von
+Mangoldt function. Put
+\[
+\lambda(n)=\Lambda(n)\bigl(1-\chi_d(n)\bigr)\mathbf 1_{n\equiv1\bmod q},\qquad
+R_{d,q}(x)=\sum_{n\le x}\lambda(n)\Bigl(\frac1n-\frac1x\Bigr)-\frac{\log x}{\varphi(q)}-c_{d,q}.
+\]
+Here $c_{d,q}=G(1)$, where, with $L^*(s,\psi)=L(s,\psi)$ for $\psi$ non-principal and
+$L^*(s,\psi_0)=(s-1)L(s,\psi_0)$,
+\[
+G(s)=\frac1{\varphi(q)}\Bigl(\sum_{\psi\bmod q}\Bigl(\frac{L'}{L}(s,\psi\chi_d)-\frac{L^{*\prime}}{L^*}(s,\psi)\Bigr)-1\Bigr).
+\]
+No $\psi\chi_d$ is principal, since $d$ is odd and prime to $q$. The weight satisfies
+$0\le\lambda\le2\Lambda$, and $\lambda(p)=0$ for primes with $\chi_d(p)=1$. For $d\equiv3\bmod4$ these
+are exactly the primes that split in $\mathbb Q(\sqrt{-d})$.
+
+\begin{theorem}\label{thm:main}
+Let $q\ge1$, let $d_0$ be prime to $q$, and let $\tfrac12<\beta<1$.
+\begin{enumerate}[label=(\alph*)]
+\item Suppose that every odd prime $d\equiv d_0\bmod q$ satisfies $R_{d,q}(x)\le x^{\beta-1}$ for
+all large $x$. Then $L(\rho,\psi)\ne0$ for every character $\psi\bmod q$ and every $\rho$ with
+$\Re\rho>\beta$.
+\item Conversely, let $d$ be an odd prime not dividing $q$, and assume GRH for the characters modulo
+$qd$. Then $R_{d,q}(x)\ll_{d,q}x^{-1/2}\log^2x$. In particular the hypothesis of~(a) holds for every
+$\beta>\frac12$.
+\end{enumerate}
+\end{theorem}
+
+Only an \emph{upper} bound is assumed, and only primes that do not split carry weight. Since every
+character is induced from one of modulus dividing some $q$, part~(a) for all $q$ and all
+$\beta>\frac12$ gives GRH for Dirichlet $L$-functions. The functional equation then puts the zeros
+in the critical strip on the line.
+
+\subsection*{What is new, and what is not}
+The mechanism, positivity plus Landau's theorem, is classical. For $\zeta$ it shows that a one-sided
+bound $\psi(x)-x\le x^\beta$ for large $x$ excludes zeros with $\Re\rho>\beta$ (Montgomery--Vaughan,
+\emph{Multiplicative Number Theory I}, \S15.1). The same works directly for the class $1\bmod q$
+\emph{without} the twist (Proposition~\ref{prop:untwisted}), because every character takes the
+value $1$ at $1$. The twist makes the residues of the twisted $L$-functions enter with the wrong
+sign. The point of the theorem is that this can be repaired by choosing $d$ \emph{after} the zero.
+In the Lean development the twist is forced: its upper bound comes out only for the weight $1-\chi_d$.
+We have not found the twisted statement in the literature, but it is a modest variation on Landau's
+method, and we make no stronger claim.
+
+\section{The transform and its poles}
+
+\begin{lemma}\label{lem:series}
+For $\Re s>1$, $\sum_n\lambda(n)n^{-s}=\dfrac{s}{\varphi(q)(s-1)}+G(s)$.
+\end{lemma}
+\begin{proof}
+By orthogonality $\mathbf 1_{n\equiv1\bmod q}=\varphi(q)^{-1}\sum_\psi\psi(n)$, and
+$\sum\Lambda(n)\chi(n)n^{-s}=-L'/L(s,\chi)$. So the left side is
+$\varphi(q)^{-1}\sum_\psi\bigl(L'/L(s,\psi\chi_d)-L'/L(s,\psi)\bigr)$. Finally
+$L'/L(s,\psi_0)=L^{*\prime}/L^*(s,\psi_0)-1/(s-1)$ and $1+\frac1{s-1}=\frac s{s-1}$.
+\end{proof}
+
+\begin{lemma}\label{lem:slow}
+With $\mathcal E(t)=\sum_{n\le t}\lambda(n)-t/\varphi(q)$ we have
+$R_{d,q}(y)=\int_1^y\mathcal E(t)t^{-2}\,dt-c_{d,q}$ for $y\ge1$, and
+$\abs{R_{d,q}(z)-R_{d,q}(y)}\le13(z-y)/y$ for $1\le y\le z$.
+\end{lemma}
+\begin{proof}
+$\sum_{n\le x}\lambda(n)(\frac1n-\frac1x)=\int_1^x\bigl(\sum_{n\le t}\lambda(n)\bigr)t^{-2}dt$ and
+$\log x/\varphi(q)=\int_1^x(t/\varphi(q))t^{-2}dt$. Chebyshev's bound $\psi(t)\le6t$ gives
+$\abs{\mathcal E(t)}\le13t$, so $\abs{R(z)-R(y)}\le13\log(z/y)\le13(z-y)/y$.
+\end{proof}
+
+\begin{lemma}\label{lem:laplace}
+Let $F(s)=\int_0^\infty R_{d,q}(e^v)e^{(1-s)v}\,dv$. Then for $\Re s>2$
+\[
+F(s)=\frac{G(s)/s-c_{d,q}}{s-1}.
+\]
+Hence $F$ is meromorphic on $\mathbb C$, analytic on $\Re s\ge1$, and its poles in $\Re s>0$ are
+simple, with residue
+\[
+r(\rho)=\frac1{\varphi(q)\rho(1-\rho)}\sum_{\psi\bmod q}\Bigl(\ord_\rho L^*(\cdot,\psi)-\ord_\rho L(\cdot,\psi\chi_d)\Bigr).
+\]
+\end{lemma}
+\begin{proof}
+By Lemma~\ref{lem:slow}, $\abs{R(e^v)}\le(13+\abs c)e^v$, so the integral converges for $\Re s>2$.
+For $r\in\{0,1\}$, partial summation gives
+$\int_0^\infty e^{-rv}\sum_{n\le e^v}\lambda(n)n^{r-1}\,e^{(1-s)v}dv=D(s)/(s+r-1)$ with
+$D(s)=\sum\lambda(n)n^{-s}$. So the sum in $R$ transforms to $D(s)\bigl(\frac1{s-1}-\frac1s\bigr)=
+\frac{D(s)}{s(s-1)}$. The transforms of $v$ and $1$ are $(s-1)^{-2}$ and $(s-1)^{-1}$. By
+Lemma~\ref{lem:series} the term $s/(\varphi(q)(s-1))$ of $D$ cancels the transform of
+$v/\varphi(q)$, leaving the formula. The right side is meromorphic. A logarithmic derivative has
+simple poles, with residue the order of vanishing. So $G$ has residue
+$\varphi(q)^{-1}\sum_\psi(\ord_\rho L(\cdot,\psi\chi_d)-\ord_\rho L^*(\cdot,\psi))$ at $\rho$, which
+gives $r(\rho)$. No $L^*$ vanishes on $\Re s\ge1$, so $G$ is analytic there. At $s=1$ the numerator
+$G(1)-c_{d,q}$ vanishes, so there is no pole. At $s=0$ the extra factor $1/s$ is harmless, since we
+only consider $\Re s>0$.
+\end{proof}
+
+\section{Landau's lemma and the choice of the prime}
+
+\begin{lemma}[Landau]\label{lem:landau}
+Let $E$ be measurable with $\abs{E(v)}\le Ce^v$ for $v\ge0$. Suppose
+$F(s)=\int_0^\infty E(v)e^{(1-s)v}dv$ continues from $\Re s>2$ to a meromorphic function whose poles
+in $\Re s>0$ are simple, with residue $r(\rho)$. Let $\beta>0$. Assume $E(v)\le e^{(\beta-1)v}$ for
+$v\ge v_0$, and that $r(x)$ is real and $\ge0$ at every real $x>\beta$ where $F$ has a pole. Then $F$
+is analytic in $\Re s>\beta$.
+\end{lemma}
+\begin{proof}
+$h(v)=e^{(\beta-1)v}-E(v)$ is $\ge0$ for $v\ge v_0$. Let
+$T(s)=\int_{v_0}^\infty h(v)e^{(1-s)v}dv$, with abscissa of convergence $\sigma_0\le2$. For
+$\Re s>2$, $T(s)=\frac{e^{(\beta-s)v_0}}{s-\beta}-F(s)+(\text{entire})$, so $T$ continues
+meromorphically to $\Re s>\beta$, with residue $-r(\rho)$ at each pole $\rho$ of $F$ there. Suppose
+$\sigma_0>\beta$. By Landau's theorem (MV, Lemma~15.1) the transform of a non-negative function is
+singular at the real point of its abscissa, so $T$ has a pole at $\sigma_0$ with residue
+$-r(\sigma_0)\le0$. But $T(x)\ge0$ for real $x>\sigma_0$, so near a simple pole at $\sigma_0$ the
+residue is $\ge0$. Hence $r(\sigma_0)=0$, so there is no pole after all, which is a contradiction.
+So $\sigma_0\le\beta$, and $T$, hence $F$, is analytic in $\Re s>\beta$.
+\end{proof}
+
+\begin{fact}[Choice of the prime]\label{fact:prime}
+Let $\beta>\frac12$, $H>0$, and let $a$ be an invertible class modulo $q$. There is an odd prime
+$d\equiv a\bmod q$ such that no $L(s,\psi\chi_d)$, $\psi\bmod q$, vanishes in the box
+$\Re s\ge\beta$, $\abs{\Im s}\le H$.
+\end{fact}
+
+This is the one external input. The number of primes $d\le X$ of the class for which some twist
+has a zero in the box is $O(X^{1-\eta})$ for some $\eta=\eta(\beta)>0$. This follows from a
+zero-density estimate for quadratic twists, which rests on Heath-Brown's large sieve for real
+characters (Heath-Brown, \emph{A mean value estimate for real character sums}, Acta Arith.\
+\textbf{72} (1995); Jutila 1975). The number of primes of the class up to $X$ is $\gg X/\log X$. For
+$q\mid24$ all $\psi$ are real, so the $\psi\chi_d$ are real characters and Heath-Brown's density
+theorem applies as stated. For general $q$ one applies his large sieve to Dirichlet polynomials
+twisted by the fixed character $\psi$; the coefficients there are arbitrary. The Lean development
+proves a weaker, sufficient form: a zero of a twist in the box makes a tail integral of its theta
+series large (three-lines theorem), and the sum of these over $d$ is small (P\'olya--Vinogradov
+and a mean square of Jacobi symbol sums).
+
+\section{Proofs}
+
+\begin{proof}[Proof of Theorem~\ref{thm:main}(a)]
+Fix $\rho$ with $\Re\rho>\beta$. By Fact~\ref{fact:prime} with $H=\abs{\Im\rho}$, choose an odd
+prime $d\equiv d_0$ such that no twist $L(s,\psi\chi_d)$ vanishes in the box
+$\Re s\ge\beta$, $\abs{\Im s}\le\abs{\Im\rho}$. In the box,
+$r(s)=n(s)/(\varphi(q)s(1-s))$ with $n(s)=\sum_\psi\ord_sL^*(\cdot,\psi)\ge0$. For real
+$x\in(\beta,1)$ this is $\ge0$, and for real $x\ge1$ there is no pole. So Lemma~\ref{lem:landau}
+applies to $E(v)=R_{d,q}(e^v)$: $F$ is analytic in $\Re s>\beta$. In particular $r(\rho)=0$, so
+$n(\rho)=0$, since $\rho\ne0,1$ and $\rho$ is in the box. Thus $L(\rho,\psi)\ne0$ for every $\psi$.
+\end{proof}
+
+\begin{remark}
+Landau's lemma needs the sign of the residues only on the \emph{real} axis. The choice of $d$ is
+needed twice: to give that sign at the real points of $(\beta,1)$, and to turn the conclusion
+$\sum_\psi\ord_\rho L^*(\cdot,\psi)=\sum_\psi\ord_\rho L(\cdot,\psi\chi_d)$ into
+$\ord_\rho L(\cdot,\psi)=0$. Nothing is assumed about real zeros of the $L(s,\psi)$ themselves.
+\end{remark}
+
+\begin{proof}[Proof of Theorem~\ref{thm:main}(b)]
+Under GRH for the characters modulo $qd$, $\sum_{n\le t}\Lambda(n)\chi(n)=\delta_\chi t+
+O(t^{1/2}\log^2t)$ for each such $\chi$ (Davenport, \emph{Multiplicative Number Theory}, Ch.~20).
+By orthogonality $\mathcal E(t)\ll t^{1/2}\log^2t$, so $\int_1^\infty\mathcal E(t)t^{-2}dt$
+converges. By Lemma~\ref{lem:slow},
+$R(y)=\ell-\int_y^\infty\mathcal E(t)t^{-2}dt$ with $\ell=\int_1^\infty\mathcal Et^{-2}-c_{d,q}$, and
+the tail integral is $O(y^{-1/2}\log^2y)$. To see that $\ell=0$, note that $R(e^v)\to\ell$, so by
+the Abelian theorem $(s-1)F(s)\to\ell$ as $s\to1^+$. By Lemma~\ref{lem:laplace},
+$(s-1)F(s)=G(s)/s-c_{d,q}\to G(1)-c_{d,q}=0$.
+\end{proof}
+
+\begin{proposition}[The untwisted case]\label{prop:untwisted}
+Let $R^\circ_q(x)=\sum_{n\le x,\,n\equiv1(q)}\Lambda(n)(\frac1n-\frac1x)-\frac{\log x}{\varphi(q)}-c^\circ_q$,
+with the analogous constant. If $R^\circ_q(x)\le x^{\beta-1}$ for large $x$, then no $L(s,\psi)$,
+$\psi\bmod q$, vanishes in $\Re s>\beta$.
+\end{proposition}
+\begin{proof}
+Drop the twisted terms in Lemma~\ref{lem:laplace}: the residue is
+$\sum_\psi\ord_\rho L^*(\cdot,\psi)/(\varphi(q)\rho(1-\rho))$, which is $\ge0$ at real
+$\rho\in(\beta,1)$. Apply Lemma~\ref{lem:landau}.
+\end{proof}
+
+\section{Numerical check}
+
+The script \texttt{notes/verification/check\_one\_sided.py} takes $q=8$ and
+$d\in\{7,23,31,47,71\}$, and computes $R_{d,8}(x)$ exactly up to $x=10^7$. The constant $c_{d,8}$
+is computed \emph{independently}, from the values $L'/L(1,\chi)$ of the seven non-principal characters
+involved. These come from Ces\`aro-averaged partial sums of the Dirichlet series, with
+$L^{*\prime}/L^*(1,\psi_0)=\gamma+\log2$. The results:
+\begin{itemize}
+\item $\sqrt x\,\abs{R_{d,8}(x)}\le1.76$ on $[10^3,10^7]$ in all five cases, and
+$\abs{R}\le8.3\cdot10^{-4}$ for $x>10^6$, as part~(b) predicts. An error of $0.01$ in $c_{d,8}$
+would make $\sqrt x\abs R$ grow to about $30$.
+\item Lemma~\ref{lem:slow} holds.
+\item Lemma~\ref{lem:series} at $s=2$ matches to six decimals; the right side is computed from
+independent values of $L'/L(2,\cdot)$ and $\zeta'/\zeta(2)$.
+\end{itemize}
+
+\section{Audit notes}
+\begin{enumerate}
+\item In the Lean development the hypothesis is stated for $d_0\equiv7\bmod8$ and $8\mid q$. The
+criterion itself uses only that $d$ is odd and prime to $q$; the congruence conditions serve later
+parts of that proof, where $\chi_d$ is the character of $\mathbb Q(\sqrt{-d})$.
+\item The statement of Landau's lemma in the source asks $\Re r(x)\ge0$ at all real $x>\beta$; one
+needs it only at real poles. At such poles $r$ is real here, because $F$ is real on the real axis.
+\item All other steps check, with the formulas and signs as stated. This includes the residue
+formula, which follows from $L'/L(s,\psi_0)=L^{*\prime}/L^*(s,\psi_0)-1/(s-1)$.
+\end{enumerate}
+
+\end{document}

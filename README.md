@@ -37,6 +37,20 @@ conclusions are negative, with reasons. The third collects exact formulas.
   Laplace transform of the remainder, Legendre minus Lubin–Tate, the local identity linking theta-jet
   divisibility to the prime sum, Behrend's sphere identity, and others).
 
+Two audited notes extract standalone results in analytic number theory, with complete proofs
+(apart from one cited zero-density input) and numerical checks in
+[`notes/verification/`](notes/verification):
+
+- [`notes/one-sided-criterion.pdf`](notes/one-sided-criterion.pdf): a one-sided prime-sum
+  criterion. Take the primes 1 mod q, weighted by 1 − (p/d). If their smoothed remainder is at
+  most x^(β−1) for every prime d in a class, then no L-function mod q vanishes in Re s > β.
+  Conversely, GRH gives this bound for every β > 1/2. The proof is Landau's theorem plus a choice of
+  d made after the zero. `check_one_sided.py` computes the remainder to 10⁷ for q = 8 and five values
+  of d, with the constant computed independently.
+- [`notes/spanning-note.pdf`](notes/spanning-note.pdf): second moments imply spreading, and a few
+  translates span almost everything; plus a character-sum bound for how often det(A₁ᵀπ(s)A₀)
+  vanishes. `check_spanning.py` checks the bound exactly over GL₂(F₃), GL₂(F₅) and their SL₂.
+
 ## Status: please read
 
 This summary is an exposition, not a verification.

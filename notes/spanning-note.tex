@@ -1,0 +1,202 @@
+\documentclass[11pt,a4paper]{amsart}
+\usepackage[margin=2.6cm]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools,enumitem,xurl,xcolor}
+\usepackage[colorlinks=true,linkcolor=blue!50!black,urlcolor=blue!50!black]{hyperref}
+\sloppy
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+\newcommand{\abs}[1]{\lvert #1\rvert}
+\newcommand{\norm}[1]{\lVert #1\rVert}
+\newcommand{\pr}{\mathrm{pr}}
+\newcommand{\tr}{\operatorname{tr}}
+\newcommand{\pair}[1]{\langle #1\rangle}
+
+\title{Second moments, few translates, and singular matrices}
+\author{Sumit Kumar Jha}
+\date{Note of 27 November 2026}
+
+\begin{document}
+\begin{abstract}
+Three short, self-contained results from the spanning part of the Lean GRH development
+(\texttt{lsernau/grh-lean}; Section ``Spanning'' of the reading \emph{GRH-reading.pdf}). (1) If a
+map is nearly an isometry and its translates under a finite group have a small second moment, then
+the translates \emph{spread}: each one adds about half of what is missing. (2) Spreading maps fill
+all but $16\varepsilon$ of the target with about $\log(1/\varepsilon)$ translates per unit of
+dimension. (3) A character-sum bound for how often $\det(A_1^{\mathsf T}\pi(s)A_0)$ vanishes, weighted
+by a function of positive type. In the proof they turn a second-moment computation for Poincar\'e
+series into ``enough forms''. Here they are stated abstractly, with complete proofs, audited, and
+checked numerically.
+\end{abstract}
+\maketitle
+
+Throughout, norms of linear maps are Hilbert--Schmidt norms, $\norm A^2=\tr(A^*A)$, and $\pr_U$ is
+the orthogonal projection onto $U$.
+
+\section{Near isometries and spreading}
+
+\begin{definition}
+(a) $A\colon S\to\mathcal H$ is a \emph{near isometry with error $\varepsilon$} if
+$\norm{A\pr_U}^2\ge\dim U-\varepsilon\dim S$ for every subspace $U\subseteq S$.
+(b) Linear maps $B_s\colon V\to W$, $s\in\Theta$, \emph{spread with error $\eta$} if for every
+subspace $F\subseteq W$, with $\alpha=\dim F/\dim W$, some $s$ has
+$\dim B_s^{-1}(F)\le(\frac{1+\alpha}2+\eta)\dim V$. Equivalently, $B_s(V)$ adds at least
+$(\frac{1-\alpha}2-\eta)\dim V$ dimensions to $F$.
+\end{definition}
+
+\begin{lemma}\label{lem:hs}
+Let $A\colon S\to\mathcal H$, $p$ an orthogonal projection and $q$ an endomorphism of $\mathcal H$.
+\begin{enumerate}[label=(\alph*)]
+\item If $\norm{A^*A-1}^2\le\varepsilon^2\dim S$, then $A$ is a near isometry with error
+$\varepsilon$.
+\item If $A$ is a near isometry with error $\varepsilon$ and $\norm{(1-p)A}^2\le\delta\dim S$, then
+$pA$ is one with error $\varepsilon+\delta$.
+\item If $q$ is also an orthogonal projection, $\norm{(1-pq)A}^2\le\norm{(1-p)A}^2+\norm{(1-q)A}^2$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+(a) $\norm{A\pr_U}^2-\dim U=\tr(\pr_U(A^*A-1))$, of modulus at most
+$\norm{\pr_U}\norm{A^*A-1}\le\sqrt{\dim U}\,\varepsilon\sqrt{\dim S}\le\varepsilon\dim S$.
+(b) $\norm{A\pr_U}^2=\norm{pA\pr_U}^2+\norm{(1-p)A\pr_U}^2$, and the last term is at most
+$\norm{(1-p)A}^2$.
+(c) $(1-pq)y=p(1-q)y+(1-p)y$ is an orthogonal sum, and $\norm{p(1-q)y}\le\norm{(1-q)y}$. Sum over
+$y=Ab_i$ for an orthonormal basis $(b_i)$ of $S$.
+\end{proof}
+
+\begin{theorem}[One translate]\label{thm:one}
+Let a finite group $\Gamma$ act unitarily on $\mathcal H$ by $\rho$, let $\mathcal H_0\subseteq\mathcal H$
+be a subspace whose projection $\pr_0$ commutes with all $\rho(s)$, let $B\colon S\to\mathcal H$ be linear,
+and $\varepsilon\ge0$. Suppose
+\[
+\pr_0B\ \text{is a near isometry with error }\varepsilon,\qquad
+\dim\mathcal H_0\sum_{s\in\Gamma}\norm{B^*\rho(s)B}^2\le\#\Gamma\,(1+\varepsilon)(\dim S)^2 .
+\]
+Then the maps $\pr_0\rho(s)B\colon S\to\mathcal H_0$ spread with error $3\varepsilon/2$.
+\end{theorem}
+
+\begin{proof}
+Let $\Xi_s=\rho(s)BB^*\rho(s)^{-1}$. By unitarity
+$\pair{\Xi_s,\Xi_t}=\norm{B^*\rho(s^{-1}t)B}^2$, so
+$\norm{\sum_s\Xi_s}^2=\#\Gamma\sum_u\norm{B^*\rho(u)B}^2$. For $W\subseteq\mathcal H_0$,
+$\norm{\pr_W\rho(s)B}^2=\tr(\pr_W\Xi_s)$, and Cauchy--Schwarz gives
+\[
+\Bigl(\sum_s\norm{\pr_W\rho(s)B}^2\Bigr)^2\le\dim W\cdot\#\Gamma\sum_u\norm{B^*\rho(u)B}^2
+\le\alpha(1+\varepsilon)(\#\Gamma\dim S)^2,
+\]
+where $\alpha=\dim W/\dim\mathcal H_0$. Since $\alpha(1+\varepsilon)\le(\frac{\alpha+1+\varepsilon}2)^2$,
+some $s$ has $\norm{\pr_W\rho(s)B}^2\le\frac{\alpha+1+\varepsilon}2\dim S$. Let
+$U=\{x:\pr_0\rho(s)Bx\in W\}$. For $x\in U$, $\rho(s)Bx-\pr_0\rho(s)Bx\perp\mathcal H_0\supseteq W$, so
+$\pr_W\rho(s)Bx=\pr_0\rho(s)Bx=\rho(s)\pr_0Bx$, which has the norm of $\pr_0Bx$. Hence
+\[
+\dim U-\varepsilon\dim S\le\norm{\pr_0B\pr_U}^2=\norm{\pr_W\rho(s)B\pr_U}^2\le\norm{\pr_W\rho(s)B}^2
+\le\tfrac{\alpha+1+\varepsilon}2\dim S,
+\]
+that is, $\dim U\le(\frac{1+\alpha}2+\frac32\varepsilon)\dim S$.
+\end{proof}
+
+\begin{remark}
+The second hypothesis says that the translates of $BB^*$ are nearly orthogonal on average: for an
+isometry the term $s=1$ alone contributes $\dim S$. It is a second-moment condition of the kind one
+verifies by unfolding, as for Poincar\'e series. The conclusion is a deterministic statement about
+\emph{every} subspace $W$.
+\end{remark}
+
+\begin{theorem}[Few translates]\label{thm:few}
+Let $V,W\ne0$, $0<\varepsilon<1/16$, and let $B_s\colon V\to W$ spread with error
+$3\varepsilon/2$. There is a finite set $\mathfrak s$ with
+\[
+\#\mathfrak s\cdot\dim V\le\tfrac52\bigl(1+\log\tfrac1{16\varepsilon}\bigr)\dim W,\qquad
+\dim\textstyle\sum_{s\in\mathfrak s}B_s(V)\ge(1-16\varepsilon)\dim W.
+\]
+\end{theorem}
+
+\begin{proof}
+\emph{One step.} Let $F\subseteq W$ have codimension $c=(1-\alpha)\dim W>16\varepsilon\dim W$, and take
+$s$ as in the definition. Since $\dim(F+B_s(V))+\dim B_s^{-1}(F)=\dim F+\dim V$, the codimension of
+$F+B_s(V)$ is at most $c-(\frac{1-\alpha}2-\frac32\varepsilon)\dim V$. As
+$\frac32\varepsilon<\frac3{32}(1-\alpha)$, the bracket exceeds $\frac{13}{32}(1-\alpha)\ge\frac25(1-\alpha)$,
+so the new codimension is at most $(1-\theta)c$ with $\theta=2\dim V/(5\dim W)$. Taking $F=0$ shows
+$\theta\le1$.
+\emph{Iteration.} Start from $F=0$ and stop once the codimension is $\le16\varepsilon\dim W$. After
+$l$ steps the codimension is at most $\max(16\varepsilon,e^{-l\theta})\dim W$.
+\emph{Count.} With $l=\lceil\log(1/16\varepsilon)/\theta\rceil$ we have $e^{-l\theta}\le16\varepsilon$ and
+$l\theta\le1+\log(1/16\varepsilon)$, so $\#\mathfrak s\dim V\le l\dim V=\frac52l\theta\dim W$.
+\end{proof}
+
+\begin{lemma}[Restriction]
+For $B_s\colon V\to W$, a finite set $\mathfrak s$ and $U\subseteq V$,
+$\dim\sum_{\mathfrak s}B_s(V)\le\dim\sum_{\mathfrak s}B_s(U)+\#\mathfrak s(\dim V-\dim U)$.
+\end{lemma}
+\begin{proof}
+Write $V=U\oplus C$. Then $\sum B_s(V)=\sum B_s(U)+\sum B_s(C)$, and the last space has dimension at
+most $\#\mathfrak s\dim C$.
+\end{proof}
+
+\section{How often a matrix product is singular}
+
+A function $\Theta\colon G\to\mathbb R_{\ge0}$ on a finite group is \emph{of positive type} if
+$\Theta(g^{-1}g')=\pair{u_g,u_{g'}}$ for some vectors $u_g$. Examples are the indicator of a subgroup
+and $\abs{\chi}^2$ for a character $\chi$. Write $\Theta(X)=\sum_{s\in X}\Theta(s)$.
+
+\begin{theorem}\label{thm:sing}
+Let $\mathbb F$ be a field with $q$ elements, $\pi\colon G\to\mathrm{GL}_n(\mathbb F)$ a homomorphism,
+$\pi'(s)=(\pi(s)^{\mathsf T})^{-1}$, and $A_0,A_1$ matrices of size $n\times l$. Let $Y$ bound, for every
+$v\ne0$ in $\mathbb F^l$, both masses $\Theta\{s:\pi(s)A_0v=A_0v\}$ and $\Theta\{s:\pi'(s)A_1v=A_1v\}$.
+Then
+\[
+q\cdot\Theta\{s:\det(A_1^{\mathsf T}\pi(s)A_0)=0\}\le2\,\Theta(G)+q^{l+n/2}\,Y.
+\]
+\end{theorem}
+
+\begin{proof}
+Let $\psi$ be a non-trivial additive character of $\mathbb F$ and $Z_s=A_1^{\mathsf T}\pi(s)A_0$. The
+number of $y\in\mathbb F^l$ with $y^{\mathsf T}Z_s=0$ is $\sum_y\mathbb E_v\psi(y^{\mathsf T}Z_sv)$; it is
+$\ge1$ always and $\ge q$ if $Z_s$ is singular. Multiply by $\Theta(s)$ and sum over $s$. The terms
+with $y=0$ give $\Theta(G)$, and those with $v=0\ne y$ give at most $\Theta(G)$. It remains to show,
+for $a=A_1y$ and $b=A_0v$ with $y,v\ne0$,
+\[
+\Bigl|\sum_s\Theta(s)\psi(\pair{a,\pi(s)b})\Bigr|\le q^{n/2}Y,
+\]
+since there are at most $q^l\cdot q^l$ such pairs and they carry the weight $q^{-l}$. Substitute
+$s=g^{-1}g'$ and average over $g$. Then $\pair{a,\pi(g)^{-1}\pi(g')b}=\pair{\pi'(g)a,\pi(g')b}$, and
+$\psi(\pair{x,z})=q^{n/2}\pair{c_x,e_z}$ in $\ell^2(\mathbb F^n)$, with $c_x(w)=q^{-n/2}\overline{\psi(\pair{x,w})}$
+and $e_z$ the point mass. So the sum is
+\[
+\frac{q^{n/2}}{\#G}\Bigl\langle\sum_gc_{\pi'(g)a}\otimes u_g,\ \sum_{g'}e_{\pi(g')b}\otimes u_{g'}\Bigr\rangle .
+\]
+The $c_x$ are orthonormal, as are the $e_z$. So the squared norms of the two vectors are
+$\sum_{g,g'}\mathbf 1[\pi'(g)a=\pi'(g')a]\,\Theta(g^{-1}g')=\#G\cdot\Theta\{s:\pi'(s)a=a\}$ and the same with
+$\pi,b$. Both are at most $\#G\cdot Y$, and Cauchy--Schwarz finishes the proof.
+\end{proof}
+
+\begin{remark}
+For $\Theta\equiv1$, $n=2$, $l=1$ and $G=\mathrm{GL}_2(\mathbb F_q)$ this says that
+$a_1^{\mathsf T}sa_0=0$ for at most the proportion $2/q+qY/\#G$ of the $s$. Here $Y=q(q-1)$ is the size
+of the stabiliser of a non-zero vector, so this is $O(1/q)$, the right order of magnitude. The point is the uniformity: any positive-type weight is allowed,
+and only stabiliser masses enter.
+\end{remark}
+
+\section{Audit and numerical check}
+All proofs above were re-derived; no gaps were found. Two points of wording differ from the source:
+\begin{itemize}
+\item In Lemma~\ref{lem:hs}(c), $q$ must be an orthogonal projection (more generally a contraction)
+for $\norm{p(1-q)y}\le\norm{(1-q)y}$. The source says ``endomorphisms''; its applications use
+projections.
+\item In Theorem~\ref{thm:sing}, the case $A_0v=0$ (or $A_1v=0$) forces $Y\ge\Theta(G)$, and the
+bound is then weak but correct.
+\end{itemize}
+The script \texttt{notes/verification/check\_spanning.py} checks Theorem~\ref{thm:sing} exactly on
+96 cases: $\mathrm{GL}_2$ and $\mathrm{SL}_2$ over $\mathbb F_3,\mathbb F_5$, acting on $\mathbb F^2$ and
+$\mathbb F^4$, with $l\in\{1,2\}$ and $\Theta$ the indicator of the group or of the Borel subgroup. It
+checks Lemma~\ref{lem:hs} on 200 random cases. For Theorems~\ref{thm:one} and~\ref{thm:few} it uses
+the regular representation of $\mathbb Z/m$, $m\le240$, and random near-isometries with
+$\dim S\ge20$; for smaller $\dim S$ the second-moment hypothesis forces $\varepsilon\ge1/16$. It
+checks the spreading inequality against random subspaces and runs the greedy procedure of
+Theorem~\ref{thm:few}. The greedy procedure uses far fewer translates than the bound allows; these
+are sanity checks, not stress tests.
+
+\end{document}
